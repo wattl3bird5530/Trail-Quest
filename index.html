@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>TrailQuest Bangalore</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#040b04;--bg2:#081008;--bg3:#0d170d;
+  --green:#4ade80;--gdim:rgba(74,222,128,.15);
+  --orange:#fb923c;--red:#f87171;
+  --gold:#fbbf24;--purple:#a78bfa;
+  --text:#e2e8f0;--muted:#6b7280;--border:#1a2a1a;
+  --mono:'Share Tech Mono',monospace;
+  --display:'Orbitron',sans-serif;
+  --body:'Rajdhani',sans-serif;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);font-family:var(--body);color:var(--text)}
+button{cursor:pointer;font-family:var(--body)}
+input,textarea{font-family:var(--mono);color:var(--text)}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(74,222,128,.2);border-radius:2px}
+
+@keyframes pulse{0%{transform:translate(-50%,-50%) scale(1);opacity:.5}100%{transform:translate(-50%,-50%) scale(2.6);opacity:0}}
+@keyframes float{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,-50%) translateY(-5px)}}
+@keyframes scanline{0%{top:-3px}100%{top:100%}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop{0%{transform:scale(0);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes confetti{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(180px) rotate(720deg)}}
+@keyframes glowP{0%,100%{opacity:.6}50%{opacity:1}}
+@keyframes toastIn{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes badgePop{0%{transform:scale(0) rotate(-15deg)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes ringGlow{0%,100%{box-shadow:0 0 8px #4ade80}50%{box-shadow:0 0 22px #4ade80,0 0 44px rgba(74,222,128,.2)}}
+@keyframes dashAnim{to{stroke-dashoffset:-28}}
+@keyframes heatPulse{0%,100%{opacity:.55}50%{opacity:.85}}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+
+/* Map */
+#app{position:fixed;inset:0;overflow:hidden}
+#map-area{position:absolute;inset:0;transition:left .28s,right .28s,bottom .28s}
+#map-svg{position:absolute;inset:0;width:100%;height:100%}
+#scanline{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(74,222,128,.05),transparent);animation:scanline 12s linear infinite;pointer-events:none;z-index:1}
+
+/* Navbar */
+#navbar{position:absolute;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid var(--border);background:rgba(4,11,4,.92);backdrop-filter:blur(18px)}
+.logo-icon{width:26px;height:26px;border-radius:6px;background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.32);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.logo-text{font-family:var(--display);font-size:11px;color:var(--green);letter-spacing:.12em;line-height:1}
+.logo-sub{font-family:var(--mono);font-size:6px;color:var(--muted);letter-spacing:.18em}
+.nav-btn{padding:3px 8px;border-radius:5px;font-family:var(--mono);font-size:8px;border:1px solid;transition:all .2s;background:transparent}
+.nav-btn:hover{opacity:.8}
+.btn-gold{color:var(--gold);border-color:rgba(251,191,36,.22)}
+.btn-gold:hover{background:rgba(251,191,36,.15)}
+.btn-orange{color:var(--orange);border-color:rgba(251,146,60,.22)}
+.btn-orange:hover{background:rgba(251,146,60,.15)}
+.btn-red{color:var(--red);border-color:rgba(248,113,113,.22)}
+.btn-red:hover{background:rgba(248,113,113,.15)}
+.btn-green{padding:6px 14px;border-radius:7px;font-family:var(--mono);font-size:9px;font-weight:bold;letter-spacing:.14em;text-transform:uppercase;background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.35);color:var(--green);transition:all .2s}
+.btn-green:hover{transform:scale(1.04);box-shadow:0 0 24px rgba(74,222,128,.18)}
+.xp-bar-compact{display:flex;align-items:center;gap:6px}
+.xp-bar-compact .lv-name{font-family:var(--mono);font-size:9px;white-space:nowrap}
+.xp-bar-compact .bar-track{width:64px;height:4px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden}
+.xp-bar-compact .bar-fill{height:100%;border-radius:2px;transition:width .7s ease}
+.xp-bar-compact .xp-num{font-family:var(--mono);font-size:9px;color:var(--muted);white-space:nowrap}
+
+/* Trek Nodes */
+.node-wrap{position:absolute;transform:translate(-50%,-50%);z-index:10;cursor:pointer}
+.node-wrap.locked{cursor:not-allowed}
+.node-wrap.floating{animation:float 3.5s ease-in-out infinite}
+.node-circle{border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid;transition:all .22s cubic-bezier(.34,1.56,.64,1);position:relative;font-size:16px}
+.node-circle.locked-style{filter:grayscale(1) brightness(.28)}
+.node-label{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.09em;padding:2px 7px;border-radius:3px;background:rgba(4,11,4,.95);border:1px solid;pointer-events:none;transition:opacity .2s}
+.node-sub{text-align:center;font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:2px}
+.node-diff-dot{position:absolute;bottom:-1px;right:-1px;width:9px;height:9px;border-radius:50%;border:2px solid rgba(4,11,4,.95)}
+.node-weather-warn{position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:#f87171;border:1.5px solid rgba(4,11,4,.95);display:flex;align-items:center;justify-content:center;font-size:7px}
+.pulse-ring{position:absolute;top:50%;left:50%;border-radius:50%;border:1px solid;pointer-events:none;animation:pulse 1.8s ease-out infinite}
+
+/* Dashboard */
+#dashboard{position:absolute;left:0;top:0;bottom:0;width:226px;background:linear-gradient(160deg,rgba(10,18,10,.98),rgba(4,11,4,.995));border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:20;box-shadow:4px 0 28px rgba(0,0,0,.5);animation:fadeUp .22s ease}
+.dash-top-line{height:2px;background:linear-gradient(90deg,#4ade80,transparent);flex-shrink:0}
+.dash-user{padding:14px 13px 12px;border-bottom:1px solid var(--border)}
+.dash-avatar-btn{display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;margin-bottom:11px;cursor:pointer;padding:0;transition:opacity .2s}
+.dash-avatar-btn:hover{opacity:.75}
+.avatar{width:34px;height:34px;border-radius:50%;background:rgba(74,222,128,.1);border:1.5px solid rgba(74,222,128,.38);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:12px;color:var(--green);flex-shrink:0}
+.dash-name{font-family:var(--body);font-size:12px;font-weight:600;color:white;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dash-rank{font-family:var(--mono);font-size:7px;color:var(--muted)}
+.xp-full{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:9px;padding:12px 15px}
+.xp-full-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.xp-lv-name{font-family:var(--display);font-size:11px;letter-spacing:.1em}
+.xp-lv-rank{font-family:var(--mono);font-size:7px;color:var(--muted);margin-top:2px}
+.xp-num-big{font-family:var(--mono);font-size:15px;font-weight:bold}
+.xp-next{font-family:var(--mono);font-size:7px;color:var(--muted)}
+.xp-track{height:6px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden}
+.xp-track-fill{height:100%;border-radius:3px;transition:width .9s cubic-bezier(.34,1.56,.64,1)}
+.xp-labels{display:flex;justify-content:space-between;margin-top:4px}
+.xp-label{font-family:var(--mono);font-size:7px;color:var(--muted)}
+.weather-box{padding:10px 13px;border-bottom:1px solid var(--border)}
+.weather-lbl{font-family:var(--mono);font-size:7px;color:var(--muted);letter-spacing:.14em;margin-bottom:5px}
+.weather-card{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:7px;border:1px solid}
+.weather-name{font-family:var(--mono);font-size:10px;font-weight:bold}
+.weather-rec{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:1px}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;margin:10px 13px;background:rgba(255,255,255,.04);border-radius:8px;overflow:hidden}
+.stat-cell{background:rgba(4,11,4,.96);padding:7px 4px;text-align:center}
+.stat-icon{font-size:11px;line-height:1}
+.stat-val{font-family:var(--display);font-size:10px;color:var(--green);font-weight:bold;line-height:1.1;margin-top:2px}
+.stat-lbl{font-family:var(--mono);font-size:7px;color:var(--muted);margin-top:1px}
+.claim-alert{margin:0 13px 8px;padding:7px 10px;border-radius:7px;background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.28);cursor:pointer;display:flex;gap:7px;align-items:center;transition:background .2s}
+.claim-alert:hover{background:rgba(251,191,36,.14)}
+.claim-title{font-family:var(--mono);font-size:9px;color:var(--gold);font-weight:bold}
+.claim-sub{font-family:var(--mono);font-size:7px;color:var(--muted)}
+.missions-box{padding:0 13px 8px}
+.missions-lbl{font-family:var(--mono);font-size:7px;color:var(--orange);letter-spacing:.16em;margin-bottom:6px}
+.mission-item{margin-bottom:7px}
+.mission-header{display:flex;justify-content:space-between;margin-bottom:2px}
+.mission-name{font-family:var(--body);font-size:10px;color:white}
+.mission-prog{font-family:var(--mono);font-size:7px;color:var(--muted)}
+.mission-track{height:3px;border-radius:2px;background:rgba(255,255,255,.07)}
+.mission-fill{height:100%;border-radius:2px;background:var(--orange);transition:width .8s ease}
+.dash-nav{padding:0 13px;display:flex;flex-direction:column;gap:6px;flex:1}
+.dash-nav-btn{padding:7px 11px;border-radius:7px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-align:left;border:1px solid;transition:all .2s}
+.dash-badges{padding:8px 13px 12px;border-top:1px solid var(--border)}
+.badges-lbl{font-family:var(--mono);font-size:7px;color:var(--muted);letter-spacing:.12em;margin-bottom:5px}
+.badges-wrap{display:flex;flex-wrap:wrap;gap:4px}
+.badge-pill{padding:2px 6px;border-radius:20px;font-family:var(--mono);font-size:7px;background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.2);color:var(--purple);animation:badgePop .4s ease both}
+
+/* Trek Panel */
+#trek-panel{position:absolute;right:0;top:0;bottom:0;width:290px;background:linear-gradient(160deg,rgba(10,18,10,.98),rgba(4,11,4,.995));display:flex;flex-direction:column;z-index:20;animation:fadeUp .22s ease}
+.panel-top{height:2px;flex-shrink:0}
+.panel-header{padding:16px 18px 12px}
+.panel-title-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.panel-icon{font-size:28px;line-height:1}
+.panel-name{font-family:var(--display);font-size:12px;color:white;letter-spacing:.08em;margin-top:5px;line-height:1.3}
+.panel-tag{font-family:var(--mono);font-size:7px;color:var(--muted);margin-top:2px;letter-spacing:.16em}
+.panel-btns{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.close-btn{background:none;border:1px solid #252e25;color:var(--muted);width:24px;height:24px;border-radius:5px;font-size:11px;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.close-btn:hover{color:white;border-color:var(--green)}
+.route-btn{background:transparent;border:1px solid #252e25;color:var(--muted);padding:3px 7px;border-radius:5px;font-family:var(--mono);font-size:8px;letter-spacing:.1em;transition:all .2s}
+.diff-badge{font-family:var(--mono);font-size:8px;text-transform:uppercase;letter-spacing:.14em;padding:2px 9px;border-radius:20px;border:1px solid}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin:12px 18px 0;border-radius:7px;overflow:hidden}
+.stat-box{background:rgba(4,11,4,.96);padding:8px 4px;text-align:center}
+.stat-box-lbl{font-family:var(--mono);font-size:7px;letter-spacing:.1em}
+.stat-box-val{font-family:var(--mono);font-size:10px;color:white;font-weight:bold;margin-top:1px}
+.tab-bar{display:flex;margin:10px 18px 0;background:rgba(255,255,255,.04);border-radius:7px;padding:3px;gap:2px}
+.tab-btn{flex:1;padding:5px;border-radius:5px;font-family:var(--mono);font-size:8px;letter-spacing:.1em;border:1px solid transparent;transition:all .2s;text-transform:uppercase}
+.panel-scroll{flex:1;overflow:auto;margin-top:10px}
+.feat-box{margin:0 18px 10px;padding:7px 11px;border-radius:7px;background:rgba(167,139,250,.06);border:1px solid rgba(167,139,250,.18);display:flex;align-items:center;gap:7px}
+.feat-text{font-family:var(--mono);font-size:9px;color:var(--purple)}
+.panel-desc{padding:0 18px;font-family:var(--body);font-size:12px;line-height:1.7;color:#9ca3af}
+.xp-reward-row{margin:0 18px 10px;padding:8px 12px;border-radius:7px;background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.18);display:flex;align-items:center;gap:8px}
+.xp-reward-text{font-family:var(--mono);font-size:10px;color:var(--gold);font-weight:bold;flex:1}
+.share-btn{background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.25);color:#60a5fa;padding:4px 10px;border-radius:6px;font-family:var(--mono);font-size:8px;letter-spacing:.1em;transition:all .2s}
+.share-btn:hover{background:rgba(96,165,250,.2)}
+.panel-cta{padding:0 18px 16px}
+.cta-signin{text-align:center;padding:10px;border-radius:9px;background:rgba(255,255,255,.03);border:1px solid #252e25;font-family:var(--mono);font-size:10px;color:var(--muted)}
+.cta-done{text-align:center;padding:10px;border-radius:9px;background:rgba(74,222,128,.06);border:1px solid rgba(74,222,128,.3);font-family:var(--mono);font-size:11px;font-weight:bold;color:var(--green);letter-spacing:.12em}
+.cta-locked{text-align:center;padding:10px;border-radius:9px;background:rgba(255,255,255,.03);border:1px solid #252e25;font-family:var(--mono);font-size:10px;color:var(--muted)}
+.cta-complete{width:100%;padding:10px;border-radius:9px;font-family:var(--mono);font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:.13em;border:1px solid;transition:all .2s}
+.cta-complete:hover{transform:scale(1.02)}
+
+/* Weather tab */
+.weather-tab{margin:0 18px 11px;border-radius:8px;overflow:hidden;border:1px solid}
+.weather-top{display:flex;align-items:center;gap:10px;padding:9px 12px}
+.weather-status{font-family:var(--mono);font-size:10px;font-weight:bold}
+.weather-desc{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:1px}
+.weather-rec-badge{font-family:var(--mono);font-size:9px;padding:3px 8px;border-radius:20px;border:1px solid}
+.weather-grid{display:grid;grid-template-columns:1fr 1fr}
+.weather-cell{padding:6px 12px;border-right:1px solid rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.04)}
+.weather-cell-lbl{font-family:var(--mono);font-size:7px;color:var(--muted);letter-spacing:.1em}
+.weather-cell-val{font-family:var(--mono);font-size:10px;color:white;margin-top:2px}
+
+/* Gallery tab */
+.gallery-lbl{font-family:var(--mono);font-size:8px;letter-spacing:.14em;margin:0 18px 7px}
+.gallery-main{height:100px;border-radius:8px;background:rgba(255,255,255,.04);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;margin:0 18px 8px}
+.gallery-main-emoji{font-size:50px;animation:float 3s ease-in-out infinite}
+.gallery-caption{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:8px;color:white;background:rgba(0,0,0,.5);padding:2px 8px;border-radius:20px}
+.gallery-thumbs{display:flex;gap:5px;overflow-x:auto;padding:0 18px 8px}
+.gallery-thumb{width:36px;height:36px;border-radius:5px;border:1.5px solid;background:rgba(255,255,255,.04);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px;cursor:pointer;padding:0;overflow:hidden;transition:border .2s}
+.user-note{margin:0 18px 8px;padding:7px 10px;border-radius:7px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);font-family:var(--body);font-size:11px;color:#9ca3af;line-height:1.5;font-style:italic}
+
+/* Filter bar */
+#filter-bar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:25;background:rgba(4,11,4,.92);padding:5px;border-radius:28px;border:1px solid var(--border);backdrop-filter:blur(16px);box-shadow:0 4px 22px rgba(0,0,0,.5)}
+.filter-btn{padding:4px 12px;border-radius:20px;font-family:var(--mono);font-size:8px;letter-spacing:.12em;text-transform:uppercase;background:transparent;border:1px solid transparent;color:var(--muted);transition:all .2s;white-space:nowrap}
+.filter-btn:hover{color:white}
+.filter-btn.active{background:rgba(74,222,128,.16);border-color:rgba(74,222,128,.45);color:var(--green)}
+.filter-btn.active-orange{background:rgba(251,146,60,.16);border-color:rgba(251,146,60,.45);color:var(--orange)}
+.filter-btn.active-red{background:rgba(248,113,113,.16);border-color:rgba(248,113,113,.45);color:var(--red)}
+.filter-btn.active-gold{background:rgba(251,191,36,.16);border-color:rgba(251,191,36,.45);color:var(--gold)}
+.filter-divider{width:1px;background:var(--border);margin:3px 0}
+/* Legend */
+#legend{position:absolute;top:54px;right:8px;z-index:25;background:rgba(4,11,4,.9);padding:7px 9px;border-radius:7px;border:1px solid var(--border);backdrop-filter:blur(12px);transition:right .28s}
+.legend-row{display:flex;align-items:center;gap:5px;margin-bottom:3px}
+.legend-dot{width:6px;height:6px;border-radius:50%}
+.legend-lbl{font-family:var(--mono);font-size:7px}
+.legend-sep{border-top:1px solid var(--border);margin:4px 0;padding-top:4px}
+.legend-note{font-family:var(--mono);font-size:6px;color:var(--muted)}
+
+/* Modals */
+.modal-overlay{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.88);backdrop-filter:blur(10px)}
+.modal-box{width:100%;max-width:390px;margin:0 16px;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,#0d170d,#040b04);animation:pop .3s ease}
+.modal-top-line{height:2px}
+.modal-body{padding:22px}
+.modal-header-sm{font-family:var(--mono);font-size:7px;letter-spacing:.22em;margin-bottom:3px}
+.modal-title{font-family:var(--display);font-size:18px;color:white;letter-spacing:.07em}
+.mode-toggle{display:flex;gap:0;margin-bottom:16px;background:rgba(255,255,255,.04);border-radius:7px;padding:3px}
+.mode-btn{flex:1;padding:7px;border-radius:5px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;border:1px solid transparent;transition:all .2s;text-transform:uppercase;color:var(--muted)}
+.mode-btn.active{background:rgba(74,222,128,.13);border-color:rgba(74,222,128,.35);color:var(--green)}
+.field-wrap{margin-bottom:10px}
+.field-lbl{font-family:var(--mono);font-size:8px;color:var(--green);letter-spacing:.15em;margin-bottom:4px;display:block}
+.field-input{width:100%;padding:9px 12px;border-radius:7px;font-size:12px;background:rgba(255,255,255,.04);border:1px solid rgba(74,222,128,.18);outline:none;transition:border .2s}
+.field-input:focus{border-color:rgba(74,222,128,.55)}
+textarea.field-input{resize:none;line-height:1.5}
+.demo-hint{font-family:var(--mono);font-size:8px;color:var(--muted);text-align:center;padding:4px;border-radius:5px;background:rgba(255,255,255,.03);border:1px solid #252e25;margin-bottom:10px}
+.error-box{padding:6px 11px;border-radius:7px;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.3);font-family:var(--mono);font-size:10px;color:var(--red);margin-bottom:10px}
+.submit-btn{width:100%;padding:10px;border-radius:9px;font-family:var(--mono);font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:.15em;background:rgba(74,222,128,.11);border:1px solid rgba(74,222,128,.42);color:var(--green);transition:all .2s;margin-bottom:8px}
+.submit-btn:hover:not(:disabled){transform:scale(1.02)}
+.submit-btn:disabled{opacity:.5}
+.cancel-link{display:block;text-align:center;font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.1em;background:none;border:none;width:100%;cursor:pointer}
+.file-upload{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:7px;cursor:pointer;background:rgba(255,255,255,.03);border:1px dashed rgba(255,255,255,.15);transition:all .2s;margin-bottom:10px}
+.file-upload:hover{background:rgba(74,222,128,.1);border-color:rgba(74,222,128,.4)}
+.modal-btns{display:flex;gap:8px}
+.cancel-btn{flex:1;padding:9px;border-radius:8px;background:transparent;border:1px solid #252e25;color:var(--muted);font-family:var(--mono);font-size:10px;letter-spacing:.1em;transition:all .2s}
+.cancel-btn:hover{color:white;border-color:#6b7280}
+.confirm-btn{flex:2;padding:9px;border-radius:8px;font-family:var(--mono);font-size:11px;font-weight:bold;letter-spacing:.12em;text-transform:uppercase;border:1px solid;transition:all .2s}
+.confirm-btn:hover{transform:scale(1.02)}
+
+/* Leaderboard / Challenges modals */
+.big-modal{max-width:440px;max-height:84vh;display:flex;flex-direction:column}
+.big-modal-header{padding:16px 22px 12px;border-bottom:1px solid rgba(255,255,255,.05);display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.big-modal-title-sm{font-family:var(--mono);font-size:7px;letter-spacing:.22em}
+.big-modal-title{font-family:var(--display);font-size:16px;color:white;letter-spacing:.08em;margin-top:2px}
+.big-modal-close{background:none;border:1px solid #252e25;color:var(--muted);width:27px;height:27px;border-radius:6px;font-size:12px;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.big-modal-close:hover{color:white}
+.big-modal-scroll{overflow-y:auto;flex:1}
+.lb-row{display:flex;align-items:center;gap:11px;padding:11px 22px;border-bottom:1px solid rgba(255,255,255,.04);transition:background .15s}
+.lb-row:hover{background:rgba(255,255,255,.025)}
+.lb-rank-circle{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:var(--display);border:1.5px solid}
+.lb-name{font-family:var(--body);font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-badge-pill{font-family:var(--mono);font-size:7px;padding:1px 6px;border-radius:10px;border:1px solid;flex-shrink:0}
+.lb-meta{display:flex;gap:8px}
+.lb-meta-item{font-family:var(--mono);font-size:8px;color:var(--muted)}
+.lb-xp{font-family:var(--display);font-size:13px;font-weight:bold}
+.lb-xp-lbl{font-family:var(--mono);font-size:7px;color:var(--muted)}
+.ch-item{margin:6px 13px;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.05);animation:fadeUp .3s ease both}
+.ch-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px}
+.ch-left{display:flex;gap:8px;align-items:center}
+.ch-title{font-family:var(--body);font-size:12px;font-weight:600}
+.ch-desc{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:1px}
+.ch-status{font-family:var(--mono);font-size:8px;padding:2px 8px;border-radius:20px;border:1px solid;flex-shrink:0;margin-left:7px}
+.ch-track{height:3px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden;margin-bottom:7px}
+.ch-fill{height:100%;border-radius:2px;transition:width .9s cubic-bezier(.34,1.56,.64,1)}
+.ch-bottom{display:flex;justify-content:space-between;align-items:center}
+.ch-rewards{display:flex;gap:6px;font-family:var(--mono);font-size:8px}
+.claim-btn{padding:3px 12px;border-radius:6px;font-family:var(--mono);font-size:8px;font-weight:bold;letter-spacing:.1em;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);color:var(--gold);transition:all .2s}
+.claim-btn:hover{transform:scale(1.06)}
+
+/* Profile */
+.profile-modal{max-width:480px;max-height:88vh;display:flex;flex-direction:column}
+.profile-scroll{overflow-y:auto;flex:1;padding:16px 22px}
+.profile-card{display:flex;align-items:center;gap:16px;margin-bottom:16px;padding:16px;border-radius:12px;background:rgba(255,255,255,.03)}
+.profile-avatar{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:22px;flex-shrink:0}
+.profile-lv{font-family:var(--display);font-size:13px;letter-spacing:.1em}
+.profile-rank{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:2px}
+.diff-bar-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.diff-bar-lbl{font-family:var(--mono);font-size:9px;width:48px;letter-spacing:.1em}
+.diff-bar-track{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden}
+.diff-bar-fill{height:100%;border-radius:3px;transition:width .9s ease}
+.diff-bar-count{font-family:var(--mono);font-size:9px;color:var(--muted);width:30px;text-align:right}
+.section-lbl{font-family:var(--mono);font-size:8px;color:var(--muted);letter-spacing:.14em;margin-bottom:8px}
+.history-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05);margin-bottom:5px}
+.history-name{font-family:var(--body);font-size:12px;font-weight:600;color:white}
+.history-note{font-family:var(--body);font-size:10px;color:var(--muted);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+.history-diff{font-family:var(--mono);font-size:8px;padding:2px 7px;border-radius:20px;border:1px solid}
+.history-xp{font-family:var(--mono);font-size:8px;color:var(--gold)}
+.no-treks{font-family:var(--mono);font-size:10px;color:var(--muted);text-align:center;padding:16px}
+.profile-footer{padding:12px 22px;border-top:1px solid rgba(255,255,255,.05);display:flex;gap:8px}
+.profile-foot-btn{flex:1;padding:9px;border-radius:8px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;border:1px solid;transition:all .2s}
+
+/* Success burst */
+#success-overlay{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.92);backdrop-filter:blur(4px)}
+.burst-content{text-align:center;animation:pop .4s cubic-bezier(.34,1.56,.64,1)}
+.burst-icon{font-size:64px;line-height:1;margin-bottom:8px}
+.burst-title{font-family:var(--display);font-size:22px;color:var(--green);letter-spacing:.1em;margin-bottom:4px}
+.burst-trek{font-family:var(--mono);font-size:11px;margin-bottom:16px}
+.burst-xp{display:inline-flex;align-items:center;gap:9px;padding:10px 26px;border-radius:30px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.38);font-family:var(--display);font-size:20px;color:var(--gold);animation:glowP 1s ease infinite}
+.burst-level{margin-top:12px;animation:badgePop .5s cubic-bezier(.34,1.56,.64,1) .5s both}
+.burst-level-lbl{font-family:var(--display);font-size:8px;color:var(--muted);letter-spacing:.22em;margin-bottom:3px}
+.burst-level-name{font-family:var(--display);font-size:18px;letter-spacing:.1em}
+
+/* Toasts */
+#toast-container{position:fixed;top:12px;right:12px;z-index:9999;display:flex;flex-direction:column;gap:7px;pointer-events:none}
+.toast{animation:toastIn .3s ease;background:rgba(6,13,6,.97);border-radius:8px;padding:9px 14px;display:flex;gap:10px;align-items:flex-start;max-width:260px;border:1px solid;border-left-width:3px}
+.toast-icon{font-size:15px;flex-shrink:0;margin-top:1px}
+.toast-title{font-family:var(--mono);font-size:11px;font-weight:bold}
+.toast-msg{font-size:11px;color:var(--muted);margin-top:2px;font-family:var(--body)}
+
+/* Mobile */
+#mobile-nav{position:absolute;bottom:0;left:0;right:0;z-index:30;background:rgba(4,11,4,.95);border-top:1px solid var(--border);backdrop-filter:blur(18px);display:flex;align-items:stretch;height:52px}
+.mobile-tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:none;color:var(--muted);font-family:var(--mono);transition:color .2s;padding-bottom:2px}
+.mobile-tab:hover{color:var(--green)}
+.mobile-tab-icon{font-size:16px}
+.mobile-tab-lbl{font-size:7px;letter-spacing:.1em}
+#mobile-filter-tray{position:absolute;bottom:52px;left:0;right:0;z-index:29;background:rgba(4,11,4,.97);border-top:1px solid var(--border);padding:10px 14px;display:flex;gap:6px;flex-wrap:wrap;animation:slideUp .2s ease}
+.mobile-filter-btn{padding:5px 12px;border-radius:20px;font-family:var(--mono);font-size:9px;text-transform:uppercase;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--muted);transition:all .2s}
+.mobile-filter-btn.active{background:rgba(74,222,128,.15);border-color:rgba(74,222,128,.4);color:var(--green)}
+#mobile-trek-sheet{position:absolute;bottom:52px;left:0;right:0;background:linear-gradient(160deg,rgba(10,18,10,.99),rgba(4,11,4,.995));border-top:1px solid rgba(255,255,255,.1);border-radius:14px 14px 0 0;padding:16px;z-index:25;max-height:55vh;overflow:auto;animation:slideUp .25s ease}
+.sheet-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.sheet-icon{font-size:24px}
+.sheet-name{font-family:var(--display);font-size:12px;color:white;letter-spacing:.08em}
+.sheet-sub{font-family:var(--mono);font-size:7px;color:var(--muted);margin-top:2px}
+.sheet-diff{margin-left:auto;font-family:var(--mono);font-size:8px;padding:2px 8px;border-radius:20px;border:1px solid}
+.sheet-close{background:none;border:1px solid #252e25;color:var(--muted);width:24px;height:24px;border-radius:5px;font-size:11px;display:flex;align-items:center;justify-content:center}
+.sheet-desc{font-family:var(--body);font-size:12px;line-height:1.65;color:#9ca3af;margin-bottom:12px}
+.sheet-cta{width:100%;padding:10px;border-radius:9px;font-family:var(--mono);font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:.13em;border:1px solid;transition:all .2s}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="map-area">
+    <!-- SVG map injected by JS -->
+    <div id="scanline"></div>
+    <!-- Navbar -->
+    <nav id="navbar">
+      <div style="display:flex;align-items:center;gap:8px">
+        <button id="dash-toggle-btn" style="display:none;background:none;border:1px solid var(--border);color:var(--green);width:24px;height:24px;border-radius:5px;font-size:10px;align-items:center;justify-content:center;transition:all .2s">◀</button>
+        <div style="display:flex;align-items:center;gap:7px">
+          <div class="logo-icon">⛰️</div>
+          <div><div class="logo-text">TRAILQUEST</div><div class="logo-sub">BLR · 14 TRAILS · ≤80KM</div></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px" id="nav-right">
+        <div class="xp-bar-compact" id="nav-xp-bar" style="display:none"></div>
+        <button class="nav-btn btn-gold" id="nav-lb-btn" style="display:none" onclick="showModal('leaderboard')">📊</button>
+        <button class="nav-btn btn-orange" id="nav-ch-btn" style="display:none" onclick="showModal('challenges')">🏆</button>
+        <button class="nav-btn btn-red" id="nav-out-btn" style="display:none" onclick="signOut()">OUT</button>
+        <button class="btn-green" id="nav-signin-btn" onclick="showModal('auth')">→ SIGN IN</button>
+      </div>
+    </nav>
+    <!-- Nodes injected by JS -->
+    <!-- Legend -->
+    <div id="legend">
+      <div class="legend-row"><div class="legend-dot" style="background:#4ade80;box-shadow:0 0 4px #4ade80"></div><span class="legend-lbl" style="color:#4ade80">Easy</span></div>
+      <div class="legend-row"><div class="legend-dot" style="background:#fb923c;box-shadow:0 0 4px #fb923c"></div><span class="legend-lbl" style="color:#fb923c">Medium</span></div>
+      <div class="legend-row"><div class="legend-dot" style="background:#f87171;box-shadow:0 0 4px #f87171"></div><span class="legend-lbl" style="color:#f87171">Hard</span></div>
+      <div class="legend-sep">
+        <div class="legend-note">⚠ = Weather warn</div>
+        <div class="legend-note" style="margin-top:2px">✅ = Completed</div>
+      </div>
+    </div>
+    <!-- Filter bar -->
+    <div id="filter-bar">
+      <button class="filter-btn active" data-filter="all" onclick="setFilter('all',this)">All <span style="opacity:.55" id="fc-all"></span></button>
+      <button class="filter-btn" data-filter="Easy" onclick="setFilter('Easy',this)">Easy <span style="opacity:.55" id="fc-easy"></span></button>
+      <button class="filter-btn" data-filter="Medium" onclick="setFilter('Medium',this)">Medium <span style="opacity:.55" id="fc-med"></span></button>
+      <button class="filter-btn" data-filter="Hard" onclick="setFilter('Hard',this)">Hard <span style="opacity:.55" id="fc-hard"></span></button>
+      <div class="filter-divider"></div>
+      <button class="filter-btn" id="heat-btn" onclick="toggleHeatmap()">🌡 HEAT</button>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashboard" style="display:none"></div>
+
+  <!-- Trek Panel -->
+  <div id="trek-panel" style="display:none"></div>
+
+  <!-- Mobile nav -->
+  <div id="mobile-nav" style="display:none">
+    <button class="mobile-tab" onclick="closeMobileSheet()"><span class="mobile-tab-icon">🗺</span><span class="mobile-tab-lbl">MAP</span></button>
+    <button class="mobile-tab" onclick="toggleHeatmap()"><span class="mobile-tab-icon">🌡</span><span class="mobile-tab-lbl">HEAT</span></button>
+    <button class="mobile-tab" onclick="toggleMobileFilter()"><span class="mobile-tab-icon">🔍</span><span class="mobile-tab-lbl">FILTER</span></button>
+    <button class="mobile-tab" id="mobile-profile-btn" onclick="showModal('profile')"><span class="mobile-tab-icon">👤</span><span class="mobile-tab-lbl">ME</span></button>
+    <button class="mobile-tab" onclick="showModal('leaderboard')"><span class="mobile-tab-icon">📊</span><span class="mobile-tab-lbl">BOARD</span></button>
+  </div>
+  <div id="mobile-filter-tray" style="display:none">
+    <button class="mobile-filter-btn active" onclick="setMobileFilter('all',this)">All</button>
+    <button class="mobile-filter-btn" onclick="setMobileFilter('Easy',this)">Easy</button>
+    <button class="mobile-filter-btn" onclick="setMobileFilter('Medium',this)">Medium</button>
+    <button class="mobile-filter-btn" onclick="setMobileFilter('Hard',this)">Hard</button>
+  </div>
+
+  <!-- Modals container -->
+  <div id="modals"></div>
+  <!-- Toast container -->
+  <div id="toast-container"></div>
+</div>
+
+<script>
+/* ═══════════════════════════ DATA ═══════════════════════════ */
+const TREKS=[
+  {id:"nandi",name:"Nandi Hills",diff:"Easy",dc:"#4ade80",db:"rgba(74,222,128,.13)",el:"1478m",dist:"3 km",dur:"2–3 hrs",km:60,xp:50,x:54,y:30,uxp:0,tag:"SUNRISE",icon:"⛰️",feat:"Tipu Sultan's summer palace",desc:"Bangalore's crown jewel at 1478m. Misty sunrise views, Tipu Sultan's palace ruins and the iconic Tipu's Drop cliff.",route:[{x:54,y:30},{x:52,y:33},{x:51,y:36},{x:53,y:38},{x:54,y:30}],weather:{best:"Oct–Feb",avoid:"Apr–Jun",temp:"12–18°C",rain:"Low"},photos:["🌅","🏯","🌿","⛰️"]},
+  {id:"channagiri",name:"Channagiri",diff:"Easy",dc:"#4ade80",db:"rgba(74,222,128,.13)",el:"1350m",dist:"3 km",dur:"2–2.5 hrs",km:58,xp:50,x:50,y:28,uxp:0,tag:"DAY TREK",icon:"🌿",feat:"Origin of North Pinakini River",desc:"Quiet Nandi neighbour. Temple-base start, boulder trail, sweeping views of the entire Nandi range.",route:[{x:50,y:28},{x:52,y:30},{x:53,y:33},{x:50,y:28}],weather:{best:"Sep–Mar",avoid:"May–Jun",temp:"14–20°C",rain:"Low"},photos:["🌄","🌿","🗿","🔔"]},
+  {id:"horagina",name:"Horagina Betta",diff:"Easy",dc:"#4ade80",db:"rgba(74,222,128,.13)",el:"1200m",dist:"4 km",dur:"2.5–3 hrs",km:60,xp:50,x:57,y:28,uxp:0,tag:"HIDDEN GEM",icon:"🌾",feat:"Triple hill panorama",desc:"Narrow thorny trail revealing Nandi, Skandagiri and Channagiri in a single sweeping panorama.",route:[{x:57,y:28},{x:56,y:31},{x:54,y:30},{x:57,y:28}],weather:{best:"Oct–Feb",avoid:"Jun–Aug",temp:"14–21°C",rain:"Low"},photos:["🌾","🗺️","🌅","🏔️"]},
+  {id:"ramanagara",name:"Ramanagara",diff:"Easy",dc:"#4ade80",db:"rgba(74,222,128,.13)",el:"914m",dist:"4 km",dur:"2–3 hrs",km:50,xp:60,x:38,y:58,uxp:0,tag:"SHOLAY HILLS",icon:"🎬",feat:"Sholay filming location",desc:"India's most cinematic hills. Seven granite boulders, vulture colonies and Kanva reservoir views.",route:[{x:38,y:58},{x:40,y:56},{x:42,y:58},{x:40,y:60},{x:38,y:58}],weather:{best:"All year",avoid:"Midday May",temp:"18–28°C",rain:"Moderate"},photos:["🎬","🦅","🪨","🌅"]},
+  {id:"devarayanadurga",name:"Devarayanadurga",diff:"Easy",dc:"#4ade80",db:"rgba(74,222,128,.13)",el:"1213m",dist:"2 km",dur:"1.5–2 hrs",km:70,xp:50,x:32,y:42,uxp:0,tag:"TEMPLE TREK",icon:"🕍",feat:"Twin Narasimha temples",desc:"Sacred twin temples — Bhoga at base, Yoga at summit. Dense forest, fort ruins and valley views.",route:[{x:32,y:42},{x:34,y:40},{x:36,y:42},{x:34,y:44},{x:32,y:42}],weather:{best:"Oct–Mar",avoid:"Apr–May",temp:"16–24°C",rain:"Low"},photos:["🕍","🙏","🌳","🏰"]},
+  {id:"savandurga",name:"Savandurga",diff:"Medium",dc:"#fb923c",db:"rgba(251,146,60,.13)",el:"1226m",dist:"6 km",dur:"4–5 hrs",km:60,xp:100,x:34,y:52,uxp:50,tag:"MONOLITH",icon:"🪨",feat:"Asia's largest monolith",desc:"The Fort of Death. Asia's largest monolith rises from plains. Two routes: Karigudda and Billigudda.",route:[{x:34,y:52},{x:35,y:48},{x:37,y:50},{x:36,y:54},{x:34,y:52}],weather:{best:"Nov–Feb",avoid:"Monsoon",temp:"16–24°C",rain:"Avoid wet"},photos:["🪨","🏔️","🌊","🌄"]},
+  {id:"skandagiri",name:"Skandagiri",diff:"Medium",dc:"#fb923c",db:"rgba(251,146,60,.13)",el:"1450m",dist:"8 km",dur:"5–6 hrs",km:68,xp:100,x:60,y:26,uxp:50,tag:"NIGHT TREK",icon:"🌙",feat:"Cloud sea at dawn",desc:"Kalavara Durga — start at midnight, fight fog-shrouded ruins, witness a sky full of cloud at sunrise.",route:[{x:60,y:26},{x:58,y:28},{x:56,y:30},{x:58,y:32},{x:60,y:26}],weather:{best:"Nov–Jan",avoid:"Monsoon",temp:"10–17°C",rain:"Low"},photos:["🌙","☁️","🏔️","🌅"]},
+  {id:"anthargange",name:"Anthargange",diff:"Medium",dc:"#fb923c",db:"rgba(251,146,60,.13)",el:"1226m",dist:"5 km",dur:"3–4 hrs",km:70,xp:100,x:72,y:32,uxp:50,tag:"CAVE TREK",icon:"🌋",feat:"Ancient volcanic lava tubes",desc:"Karnataka's only cave trek. Volcanic labyrinths, boulder crawls, Shiva temple, otherworldly passages.",route:[{x:72,y:32},{x:70,y:34},{x:68,y:32},{x:70,y:30},{x:72,y:32}],weather:{best:"Oct–Mar",avoid:"Monsoon",temp:"16–24°C",rain:"Low"},photos:["🌋","🕳️","🗿","⛩️"]},
+  {id:"makalidurga",name:"Makalidurga",diff:"Medium",dc:"#fb923c",db:"rgba(251,146,60,.13)",el:"1117m",dist:"5 km",dur:"3–4 hrs",km:60,xp:100,x:46,y:22,uxp:50,tag:"RAILWAY TREK",icon:"🚂",feat:"Trek along railway tracks",desc:"Trail starts along Bangalore–Mumbai railway. Ancient fort walls crown this iconic humped monolith.",route:[{x:46,y:22},{x:48,y:25},{x:50,y:26},{x:48,y:28},{x:46,y:22}],weather:{best:"Oct–Mar",avoid:"Jun–Aug",temp:"14–22°C",rain:"Low"},photos:["🚂","🏰","🌿","🌄"]},
+  {id:"kabbaladurga",name:"Kabbaladurga",diff:"Medium",dc:"#fb923c",db:"rgba(251,146,60,.13)",el:"1180m",dist:"6 km",dur:"4–5 hrs",km:75,xp:110,x:28,y:64,uxp:100,tag:"OFFBEAT",icon:"🏰",feat:"Ruined Chola-era fort",desc:"Underrated gem near Kanakapura. Chola fort ruins atop steep terrain — few crowds, raw solitude.",route:[{x:28,y:64},{x:30,y:62},{x:32,y:64},{x:30,y:66},{x:28,y:64}],weather:{best:"Oct–Feb",avoid:"Apr–May",temp:"18–26°C",rain:"Moderate"},photos:["🏰","🌳","🪨","🦋"]},
+  {id:"huliyudurga",name:"Huliyudurga",diff:"Medium",dc:"#fb923c",db:"rgba(251,146,60,.13)",el:"1000m",dist:"5 km",dur:"3–4 hrs",km:80,xp:110,x:24,y:36,uxp:100,tag:"FORT TREK",icon:"🦁",feat:"Chola fort + village views",desc:"Tiger Fort. Tough ascent rewarded with preserved Chola fortification walls and panoramic village views.",route:[{x:24,y:36},{x:26,y:34},{x:28,y:36},{x:26,y:38},{x:24,y:36}],weather:{best:"Oct–Mar",avoid:"Apr–May",temp:"16–25°C",rain:"Low"},photos:["🦁","🏰","🌾","🌅"]},
+  {id:"bananthimari",name:"Bananthimari Betta",diff:"Hard",dc:"#f87171",db:"rgba(248,113,113,.13)",el:"1057m",dist:"6 km",dur:"4–5 hrs",km:65,xp:150,x:44,y:72,uxp:200,tag:"JUNGLE TREK",icon:"🌳",feat:"50 million year old boulders",desc:"Virtually undiscovered reserve forest near Kanakapura. Ancient boulders, rare biodiversity — South Bangalore's best secret.",route:[{x:44,y:72},{x:46,y:70},{x:48,y:72},{x:46,y:74},{x:44,y:72}],weather:{best:"Oct–Feb",avoid:"Monsoon",temp:"18–26°C",rain:"Moderate"},photos:["🌳","🦎","🌿","🪨"]},
+  {id:"halu",name:"Halu Chilume Ganga",diff:"Hard",dc:"#f87171",db:"rgba(248,113,113,.13)",el:"1010m",dist:"5 km",dur:"3–4 hrs",km:60,xp:150,x:42,y:44,uxp:200,tag:"THORN TREK",icon:"🌵",feat:"Thorny trail + hilltop temple",desc:"Bangalore's gnarliest short trek. Thorny scrub, rocky boulders, unmarked cave paths. Temple with bells rewards the persistent.",route:[{x:42,y:44},{x:44,y:42},{x:46,y:44},{x:44,y:46},{x:42,y:44}],weather:{best:"Nov–Feb",avoid:"Summer",temp:"16–24°C",rain:"Low"},photos:["🌵","🔔","🗿","🌄"]},
+  {id:"harihara",name:"Harihara Betta",diff:"Hard",dc:"#f87171",db:"rgba(248,113,113,.13)",el:"637m",dist:"4 km",dur:"3–4 hrs",km:60,xp:130,x:66,y:42,uxp:150,tag:"HIDDEN FORT",icon:"⛪",feat:"Twin-rock summit near airport",desc:"Twin-rock silhouette on the Hyderabad highway. Hidden temple, sweeping flatlands, sightlines to three peaks.",route:[{x:66,y:42},{x:68,y:40},{x:70,y:42},{x:68,y:44},{x:66,y:42}],weather:{best:"Oct–Feb",avoid:"Apr–Jun",temp:"16–26°C",rain:"Low"},photos:["⛪","🌄","🏔️","🌾"]},
+];
+
+const WEATHER_CONDITIONS=[
+  {icon:"☀️",label:"Perfect day",desc:"Clear skies, cool breeze",rec:"All trails open",color:"#fbbf24"},
+  {icon:"⛅",label:"Partly cloudy",desc:"Mild haze, good visibility",rec:"All trails open",color:"#fb923c"},
+  {icon:"🌧️",label:"Light rain",desc:"Wet trails, slippery rocks",rec:"Easy treks only",color:"#60a5fa"},
+  {icon:"⛈️",label:"Heavy rain",desc:"Dangerous conditions",rec:"No trekking advised",color:"#f87171"},
+  {icon:"🌫️",label:"Foggy",desc:"Low visibility above 1200m",rec:"Avoid Hard treks",color:"#9ca3af"},
+];
+
+const CHALLENGES=[
+  {id:"first",title:"First Steps",desc:"Complete your first trek",icon:"👣",goal:1,type:"count",xp:30,badge:"Trailblazer"},
+  {id:"easy3",title:"Hills Crawler",desc:"Complete any 3 Easy treks",icon:"🌿",goal:3,type:"diff",diff:"Easy",xp:100,badge:"Hills Crawler"},
+  {id:"triple",title:"Triple Summit",desc:"Complete any 3 treks",icon:"🏆",goal:3,type:"count",xp:120,badge:"Triple Crown"},
+  {id:"mono",title:"Monolith Hunter",desc:"Complete Savandurga & Makalidurga",icon:"🪨",goal:2,type:"ids",ids:["savandurga","makalidurga"],xp:200,badge:"Monolith Hunter"},
+  {id:"night",title:"Night Owl",desc:"Complete Skandagiri",icon:"🌙",goal:1,type:"specific",id2:"skandagiri",xp:75,badge:"Night Owl"},
+  {id:"med4",title:"Midrange Masher",desc:"Complete 4 Medium treks",icon:"⚡",goal:4,type:"diff",diff:"Medium",xp:180,badge:"Midrange Masher"},
+  {id:"hard2",title:"Iron Legs",desc:"Complete any 2 Hard treks",icon:"💪",goal:2,type:"diff",diff:"Hard",xp:200,badge:"Iron Legs"},
+  {id:"all",title:"Blr Trail King",desc:"Complete all 14 treks",icon:"👑",goal:14,type:"count",xp:500,badge:"Trail King"},
+];
+
+/* ═══════════════════════════ STATE ═══════════════════════════ */
+let state = {
+  user: null,
+  filter: 'all',
+  heatmap: false,
+  selectedTrek: null,
+  showRoute: false,
+  showDash: true,
+  isMobile: false,
+  weather: null,
+  galleryTab: 0,
+  panelTab: 'info',
+  DB: {},
+};
+
+// Demo users
+const demoDB = {};
+function seedUser(e,n,xp,done,badges){
+  demoDB[e]={uid:'u'+n[0],email:e,pw:'demo123',name:n,xp,done,badges,photos:{},notes:{},ts:Date.now()-8e7};
+}
+seedUser('arjun@demo.com','Arjun K',520,['nandi','savandurga','skandagiri','anthargange','makalidurga','ramanagara'],['Trailblazer','Triple Crown','Night Owl','Monolith Hunter']);
+seedUser('priya@demo.com','Priya S',350,['nandi','channagiri','horagina','devarayanadurga','ramanagara'],['Trailblazer','Hills Crawler','Triple Crown']);
+seedUser('ravi@demo.com','Ravi M',130,['nandi','channagiri'],['Trailblazer']);
+seedUser('kavya@demo.com','Kavya R',790,['nandi','savandurga','skandagiri','anthargange','makalidurga','ramanagara','bananthimari','halu','harihara','kabbaladurga'],['Trailblazer','Triple Crown','Night Owl','Monolith Hunter','Iron Legs','Hills Crawler','Midrange Masher']);
+Object.assign(state.DB, demoDB);
+
+/* ═══════════════════════════ HELPERS ═══════════════════════════ */
+function getLevel(xp){
+  if(xp>=500) return {name:"Trail Master",min:500,max:1000,color:"#fbbf24",rank:3};
+  if(xp>=200) return {name:"Trekker",min:200,max:500,color:"#fb923c",rank:2};
+  return {name:"Explorer",min:0,max:200,color:"#4ade80",rank:1};
+}
+function getWeather(){
+  const m=new Date().getMonth();
+  if(m>=5&&m<=8) return WEATHER_CONDITIONS[Math.random()>.5?2:3];
+  return WEATHER_CONDITIONS[Math.floor(Math.random()*2)];
+}
+function getWeatherRec(wc,trek){
+  if(wc.label==="Heavy rain") return {ok:false,msg:"⛈ Unsafe today"};
+  if(wc.label==="Light rain"&&trek.diff==="Hard") return {ok:false,msg:"🌧 Risky in rain"};
+  if(wc.label==="Foggy"&&trek.diff==="Hard") return {ok:false,msg:"🌫 Low visibility"};
+  return {ok:true,msg:"✓ Good to go"};
+}
+function evalChallenges(done,badges){
+  return CHALLENGES.map(c=>{
+    let p=0;
+    if(c.type==="count") p=Math.min(done.length,c.goal);
+    else if(c.type==="diff") p=Math.min(done.filter(id=>TREKS.find(t=>t.id===id)?.diff===c.diff).length,c.goal);
+    else if(c.type==="specific") p=done.includes(c.id2)?1:0;
+    else if(c.type==="ids") p=Math.min(c.ids.filter(i=>done.includes(i)).length,c.goal);
+    return{...c,prog:p,done:p>=c.goal,claimed:badges?.includes(c.badge)};
+  });
+}
+function getBoard(){
+  return Object.values(state.DB).map(u=>({name:u.name,xp:u.xp,done:u.done.length,badges:u.badges?.length||0,lv:getLevel(u.xp)})).sort((a,b)=>b.xp-a.xp);
+}
+function toast(title,msg,icon,color){
+  color=color||"#4ade80";
+  const el=document.createElement('div');
+  el.className='toast';
+  el.style.borderColor=color;
+  el.style.boxShadow=`0 4px 22px ${color}15`;
+  el.innerHTML=`<span class="toast-icon">${icon||"⚡"}</span><div><div class="toast-title" style="color:${color}">${title}</div>${msg?`<div class="toast-msg">${msg}</div>`:''}</div>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(()=>el.remove(),4000);
+}
+function e(tag,cls,html,style){
+  const el=document.createElement(tag);
+  if(cls)el.className=cls;
+  if(html)el.innerHTML=html;
+  if(style)Object.assign(el.style,style);
+  return el;
+}
+
+/* ═══════════════════════════ MAP SVG ═══════════════════════════ */
+function buildMapSVG(){
+  const trails=[["54,30","50,28"],["54,30","57,28"],["54,30","60,26"],["54,30","46,22"],["54,30","34,52"],["34,52","38,58"],["34,52","32,42"],["34,52","28,64"],["34,52","42,44"],["60,26","72,32"],["38,58","24,36"],["44,72","28,64"],["66,42","60,26"]];
+  const svgNS="http://www.w3.org/2000/svg";
+  const svg=document.createElementNS(svgNS,"svg");
+  svg.setAttribute("id","map-svg");
+  svg.setAttribute("viewBox","0 0 100 100");
+  svg.setAttribute("preserveAspectRatio","xMidYMid slice");
+  svg.style.cssText="position:absolute;inset:0;width:100%;height:100%";
+
+  const defs=document.createElementNS(svgNS,"defs");
+  defs.innerHTML=`
+    <pattern id="grid" width="2.5" height="2.5" patternUnits="userSpaceOnUse"><path d="M2.5 0L0 0 0 2.5" fill="none" stroke="#4ade80" stroke-width=".12"/></pattern>
+    <radialGradient id="bgG" cx="50%" cy="58%" r="65%"><stop offset="0%" stop-color="#0d1d0d"/><stop offset="100%" stop-color="#040b04"/></radialGradient>
+    <radialGradient id="blrG" cx="50%" cy="58%" r="8%"><stop offset="0%" stop-color="#4ade80" stop-opacity=".1"/><stop offset="100%" stop-opacity="0"/></radialGradient>
+  `;
+  svg.appendChild(defs);
+
+  function mk(tag,attrs){
+    const el=document.createElementNS(svgNS,tag);
+    for(const[k,v]of Object.entries(attrs))el.setAttribute(k,v);
+    return el;
+  }
+  svg.appendChild(mk("rect",{width:"100",height:"100",fill:"url(#bgG)"}));
+  svg.appendChild(mk("rect",{width:"100",height:"100",fill:"url(#grid)",opacity:".28"}));
+  svg.appendChild(mk("rect",{width:"100",height:"100",fill:"url(#blrG)"}));
+
+  // Heatmap group
+  const heatGroup=document.createElementNS(svgNS,"g");
+  heatGroup.setAttribute("id","heat-group");
+  heatGroup.style.display="none";
+  TREKS.forEach(t=>{
+    const intensity=t.diff==="Hard"?.22:t.diff==="Medium"?.16:.11;
+    const color=t.diff==="Hard"?"#f87171":t.diff==="Medium"?"#fb923c":"#4ade80";
+    const el=mk("ellipse",{cx:`${t.x}%`,cy:`${t.y}%`,rx:"6%",ry:"5%",fill:color,opacity:intensity});
+    el.style.animation=`heatPulse 3s ease infinite`;
+    el.style.animationDelay=`${t.x*.05}s`;
+    heatGroup.appendChild(el);
+  });
+  svg.appendChild(heatGroup);
+
+  svg.appendChild(mk("circle",{cx:"50",cy:"58",r:"26",fill:"none",stroke:"#4ade80","stroke-width":".25","stroke-dasharray":"1.5 2",opacity:".16"}));
+  svg.appendChild(mk("circle",{cx:"50",cy:"58",r:"13",fill:"none",stroke:"#4ade80","stroke-width":".18","stroke-dasharray":"1 2",opacity:".1"}));
+  svg.appendChild(mk("ellipse",{cx:"50",cy:"30",rx:"20",ry:"14",fill:"#0a180a",opacity:".45"}));
+  svg.appendChild(mk("ellipse",{cx:"32",cy:"52",rx:"16",ry:"12",fill:"#0a180a",opacity:".38"}));
+  svg.appendChild(mk("ellipse",{cx:"68",cy:"38",rx:"12",ry:"9",fill:"#0a180a",opacity:".3"}));
+  svg.appendChild(mk("path",{d:"M 72,32 C 64,42 56,50 50,58",fill:"none",stroke:"#153525","stroke-width":".6",opacity:".45"}));
+  svg.appendChild(mk("path",{d:"M 28,64 C 36,62 44,60 50,58",fill:"none",stroke:"#153525","stroke-width":".5",opacity:".35"}));
+
+  // Trail lines
+  trails.forEach(([a,b],i)=>{
+    const [x1,y1]=a.split(",");const [x2,y2]=b.split(",");
+    const ln=mk("line",{x1,y1,x2,y2,stroke:"#4ade80","stroke-width":".4","stroke-dasharray":"2 2.5",opacity:".2"});
+    ln.style.animation=`dashAnim ${3+i*.2}s linear infinite`;
+    svg.appendChild(ln);
+  });
+
+  // Route overlay group
+  const routeGroup=document.createElementNS(svgNS,"g");
+  routeGroup.setAttribute("id","route-group");
+  routeGroup.style.display="none";
+  svg.appendChild(routeGroup);
+
+  // BLR marker
+  svg.appendChild(mk("circle",{cx:"50",cy:"58",r:"1.4",fill:"#4ade80",opacity:".8"}));
+  svg.appendChild(mk("circle",{cx:"50",cy:"58",r:"3.2",fill:"none",stroke:"#4ade80","stroke-width":".35",opacity:".4"}));
+  const blrText=mk("text",{x:"51.5",y:"57",fill:"#4ade80","font-size":"2","font-family":"monospace",opacity:".55"});
+  blrText.textContent="BLR";svg.appendChild(blrText);
+  const northText=mk("text",{x:"2",y:"5",fill:"#4ade80","font-size":"2","font-family":"monospace",opacity:".28"});
+  northText.textContent="N↑";svg.appendChild(northText);
+  const rangeText=mk("text",{x:"76",y:"58.5",fill:"#4ade80","font-size":"1.5","font-family":"monospace",opacity:".2"});
+  rangeText.textContent="80km";svg.appendChild(rangeText);
+  const footText=mk("text",{x:"50",y:"97.5",fill:"#4ade80","font-size":"1.5","font-family":"monospace",opacity:".25","text-anchor":"middle"});
+  footText.textContent="BANGALORE TRAIL NETWORK · 14 TREKS · ≤80KM";svg.appendChild(footText);
+
+  return svg;
+}
+
+function updateRouteOverlay(){
+  const svgNS="http://www.w3.org/2000/svg";
+  const grp=document.getElementById("route-group");
+  if(!grp) return;
+  while(grp.firstChild)grp.removeChild(grp.firstChild);
+  if(!state.showRoute||!state.selectedTrek){grp.style.display="none";return;}
+  grp.style.display="";
+  const t=state.selectedTrek;
+  const pts=t.route.map(p=>`${p.x}%,${p.y}%`).join(" ");
+  function mk(tag,attrs){const el=document.createElementNS(svgNS,tag);for(const[k,v]of Object.entries(attrs))el.setAttribute(k,v);return el;}
+  const poly=mk("polyline",{points:pts,fill:"none",stroke:t.dc,"stroke-width":".6","stroke-dasharray":"2 1.5",opacity:".7"});
+  poly.style.animation="dashAnim 2s linear infinite";
+  grp.appendChild(poly);
+  t.route.forEach((p,i)=>{
+    const c=mk("circle",{cx:`${p.x}%`,cy:`${p.y}%`,r:".7",fill:t.dc,opacity:i===0||i===t.route.length-1?.9:.5});
+    grp.appendChild(c);
+  });
+  const lbl=mk("text",{x:`${t.route[0].x+2}%`,y:`${t.route[0].y-1.5}%`,fill:t.dc,"font-size":"2","font-family":"monospace",opacity:".8"});
+  lbl.textContent="START";grp.appendChild(lbl);
+}
+
+/* ═══════════════════════════ NODES ═══════════════════════════ */
+function buildNodes(){
+  document.querySelectorAll('.node-wrap').forEach(n=>n.remove());
+  const mapArea=document.getElementById('map-area');
+  const done=state.user?.done||[];
+  const userXp=state.user?.xp||0;
+  const activeFilter=state.filter;
+  const wc=state.weather;
+
+  TREKS.forEach((t,i)=>{
+    const unlocked=userXp>=t.uxp;
+    const completed=done.includes(t.id);
+    const visible=activeFilter==='all'||t.diff===activeFilter;
+    const wRec=wc?getWeatherRec(wc,t):{ok:true};
+    const isSelected=state.selectedTrek?.id===t.id;
+    const sz=isSelected?54:40;
+
+    const wrap=document.createElement('div');
+    wrap.className='node-wrap'+(unlocked?' floating':'')+(unlocked?' unlocked':' locked');
+    wrap.style.left=`${t.x}%`;
+    wrap.style.top=`${t.y}%`;
+    wrap.style.opacity=visible?'1':'.12';
+    wrap.style.pointerEvents=visible?'auto':'none';
+    wrap.style.animationDelay=`${i*.3}s`;
+    wrap.style.transition='opacity .28s';
+
+    // Pulse rings
+    if(unlocked&&!completed){
+      [1,2].forEach(r=>{
+        const ring=document.createElement('div');
+        ring.className='pulse-ring';
+        ring.style.width=`${sz*(1.9+r*.5)}px`;
+        ring.style.height=`${sz*(1.9+r*.5)}px`;
+        ring.style.borderColor=t.dc;
+        ring.style.animationDuration=`${1.7+r*.5}s`;
+        ring.style.animationDelay=`${r*.45}s`;
+        wrap.appendChild(ring);
+      });
+    }
+
+    // Circle
+    const circle=document.createElement('div');
+    circle.className='node-circle'+(unlocked?'':' locked-style');
+    circle.style.width=sz+'px';
+    circle.style.height=sz+'px';
+    circle.style.borderColor=completed?'#4ade80':unlocked?t.dc:'#252e25';
+    circle.style.background=isSelected?t.db:'rgba(4,11,4,.94)';
+    circle.style.boxShadow=unlocked?`0 0 ${isSelected?32:16}px ${t.dc}50`:'none';
+    circle.style.fontSize=(sz*.4)+'px';
+    circle.innerHTML=completed?'✅':unlocked?t.icon:'🔒';
+    if(completed){
+      circle.style.animation='ringGlow 2s ease infinite';
+    }
+
+    // Diff dot
+    const dot=document.createElement('div');
+    dot.className='node-diff-dot';
+    dot.style.background=t.dc;
+    dot.style.boxShadow=`0 0 5px ${t.dc}88`;
+    circle.appendChild(dot);
+
+    // Weather warn
+    if(unlocked&&!completed&&!wRec.ok){
+      const warn=document.createElement('div');
+      warn.className='node-weather-warn';
+      warn.textContent='⚠';
+      circle.appendChild(warn);
+    }
+    wrap.appendChild(circle);
+
+    // Label
+    const lbl=document.createElement('div');
+    lbl.className='node-label';
+    lbl.style.borderColor=unlocked?t.dc+'48':'#252e25';
+    lbl.style.color=unlocked?t.dc:'var(--muted)';
+    lbl.style.opacity=isSelected?'1':'.52';
+    lbl.textContent=t.name;
+    wrap.appendChild(lbl);
+
+    if(!unlocked){
+      const sub=document.createElement('div');
+      sub.className='node-sub';
+      sub.textContent=`🔒 ${t.uxp}xp`;
+      wrap.appendChild(sub);
+    }
+
+    if(unlocked){
+      wrap.onclick=()=>selectTrek(t);
+      wrap.onmouseenter=()=>{
+        circle.style.background=t.db;
+        lbl.style.opacity='1';
+      };
+      wrap.onmouseleave=()=>{
+        if(state.selectedTrek?.id!==t.id) circle.style.background='rgba(4,11,4,.94)';
+        lbl.style.opacity=state.selectedTrek?.id===t.id?'1':'.52';
+      };
+    }
+    mapArea.appendChild(wrap);
+  });
+}
+
+/* ═══════════════════════════ FILTER / HEATMAP ═══════════════════════════ */
+function setFilter(f,btn){
+  state.filter='all';
+  document.querySelectorAll('.filter-btn').forEach(b=>{
+    b.classList.remove('active','active-orange','active-red','active-gold');
+  });
+  state.filter=f;
+  if(btn){
+    const cls=f==='Easy'?'active':f==='Medium'?'active-orange':f==='Hard'?'active-red':'active';
+    btn.classList.add(cls);
+  }
+  updateFilterCounts();
+  buildNodes();
+}
+function setMobileFilter(f,btn){
+  state.filter=f;
+  document.querySelectorAll('.mobile-filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  hideMobileFilter();
+  buildNodes();
+}
+function toggleHeatmap(){
+  state.heatmap=!state.heatmap;
+  const hg=document.getElementById('heat-group');
+  if(hg) hg.style.display=state.heatmap?'':'none';
+  const hb=document.getElementById('heat-btn');
+  if(hb){
+    hb.classList.toggle('active-gold',state.heatmap);
+    hb.style.color=state.heatmap?'var(--gold)':'var(--muted)';
+  }
+}
+function updateFilterCounts(){
+  const done=state.user?.done||[];
+  const dE=done.filter(id=>TREKS.find(t=>t.id===id)?.diff==='Easy').length;
+  const dM=done.filter(id=>TREKS.find(t=>t.id===id)?.diff==='Medium').length;
+  const dH=done.filter(id=>TREKS.find(t=>t.id===id)?.diff==='Hard').length;
+  const qa=document.getElementById('fc-all');
+  const qe=document.getElementById('fc-easy');
+  const qm=document.getElementById('fc-med');
+  const qhrd=document.getElementById('fc-hard');
+  if(qa)qa.textContent=`(${done.length}/14)`;
+  if(qe)qe.textContent=`(${dE}/5)`;
+  if(qm)qm.textContent=`(${dM}/6)`;
+  if(qhrd)qhrd.textContent=`(${dH}/3)`;
+}
+
+/* ═══════════════════════════ TREK PANEL ═══════════════════════════ */
+function selectTrek(t){
+  if(state.selectedTrek?.id===t.id){
+    state.selectedTrek=null;
+    state.showRoute=false;
+    document.getElementById('trek-panel').style.display='none';
+    updateLayout();
+    buildNodes();
+    return;
+  }
+  state.selectedTrek=t;
+  state.panelTab='info';
+  state.galleryTab=0;
+  state.showRoute=false;
+  renderPanel();
+  updateLayout();
+  buildNodes();
+  updateRouteOverlay();
+  if(state.isMobile) renderMobileSheet();
+}
+
+function renderPanel(){
+  const panel=document.getElementById('trek-panel');
+  if(state.isMobile){panel.style.display='none';return;}
+  const t=state.selectedTrek;
+  if(!t){panel.style.display='none';return;}
+  panel.style.display='flex';
+  const done=state.user?.done?.includes(t.id);
+  const unlocked=!state.user||(state.user.xp>=t.uxp);
+  const wc=state.weather;
+  const rec=wc?getWeatherRec(wc,t):{ok:true};
+  const userPhoto=state.user&&state.DB[state.user.email]?.photos?.[t.id];
+  const userNote=state.user&&state.DB[state.user.email]?.notes?.[t.id];
+  const tab=state.panelTab;
+
+  panel.innerHTML=`
+    <div class="panel-top" style="background:linear-gradient(90deg,transparent,${t.dc},transparent)"></div>
+    <div class="panel-header" style="border-bottom:1px solid ${t.dc}18">
+      <div class="panel-title-row">
+        <div>
+          <div class="panel-icon">${t.icon}</div>
+          <div class="panel-name">${t.name}</div>
+          <div class="panel-tag">${t.tag} · ${t.km}KM FROM BLR</div>
+        </div>
+        <div class="panel-btns">
+          <button class="close-btn" onclick="closePanel()">✕</button>
+          <button class="route-btn" onclick="toggleRoute()" style="${state.showRoute?`background:${t.dc}20;border-color:${t.dc}60;color:${t.dc}`:''}">
+            ${state.showRoute?'🗺 HIDE':'🗺 ROUTE'}
+          </button>
+        </div>
+      </div>
+      <span class="diff-badge" style="color:${t.dc};background:${t.db};border-color:${t.dc}40">${t.diff}</span>
+      ${!rec.ok?`<span style="margin-left:7px;font-family:var(--mono);font-size:8px;color:#f87171">⚠ ${rec.msg}</span>`:''}
+    </div>
+    <div class="stats-row" style="background:${t.dc}22">
+      ${[["ELEV",t.el],["TRAIL",t.dist],["TIME",t.dur]].map(([l,v])=>`
+        <div class="stat-box">
+          <div class="stat-box-lbl" style="color:${t.dc}85">${l}</div>
+          <div class="stat-box-val">${v}</div>
+        </div>`).join('')}
+    </div>
+    <div class="tab-bar">
+      ${['info','weather','gallery'].map(tb=>`
+        <button class="tab-btn" onclick="setPanelTab('${tb}')" style="${tab===tb?`background:${t.dc}18;border-color:${t.dc}38;color:${t.dc}`:'color:var(--muted)'}">${tb}</button>
+      `).join('')}
+    </div>
+    <div class="panel-scroll" id="panel-scroll-content"></div>
+    <div class="xp-reward-row">
+      <span style="font-size:14px">⚡</span>
+      <div class="xp-reward-text">+${t.xp} XP REWARD</div>
+      <button class="share-btn" onclick="shareTrek('${t.id}')">📤 SHARE</button>
+    </div>
+    <div class="panel-cta">
+      ${!state.user?'<div class="cta-signin">Sign in to track progress</div>'
+        :done?'<div class="cta-done">✓ TREK CONQUERED</div>'
+        :!unlocked?`<div class="cta-locked">🔒 Reach ${t.uxp} XP to unlock</div>`
+        :`<button class="cta-complete" onclick="openCompletionModal()" style="background:${t.db};border-color:${t.dc}55;color:${t.dc};box-shadow:0 0 18px ${t.dc}12">Mark as Completed ↗</button>`}
+    </div>
+  `;
+  renderPanelTab();
+}
+
+function renderPanelTab(){
+  const t=state.selectedTrek;
+  const tab=state.panelTab;
+  const wc=state.weather;
+  const scroll=document.getElementById('panel-scroll-content');
+  if(!scroll||!t) return;
+  const userPhoto=state.user&&state.DB[state.user.email]?.photos?.[t.id];
+  const userNote=state.user&&state.DB[state.user.email]?.notes?.[t.id];
+  const glabels=["Summit","Trail","View","Camp"];
+  const galItems=[...t.photos.map((e,i)=>({type:'emoji',val:e,label:glabels[i]}))];
+  if(userPhoto) galItems.unshift({type:'photo',val:userPhoto,label:'Your photo'});
+
+  if(tab==='info'){
+    scroll.innerHTML=`
+      <div class="feat-box"><span style="font-size:12px">✨</span><div class="feat-text">${t.feat}</div></div>
+      <p class="panel-desc">${t.desc}</p>
+    `;
+  } else if(tab==='weather'&&wc){
+    const rec=getWeatherRec(wc,t);
+    scroll.innerHTML=`
+      <div class="weather-tab" style="border-color:${wc.color}30;margin:0 18px 11px">
+        <div class="weather-top" style="background:${wc.color}10">
+          <span style="font-size:20px">${wc.icon}</span>
+          <div style="flex:1">
+            <div class="weather-status" style="color:${wc.color}">${wc.label}</div>
+            <div class="weather-desc">${wc.desc}</div>
+          </div>
+          <div class="weather-rec-badge" style="background:${rec.ok?'rgba(74,222,128,.15)':'rgba(248,113,113,.15)'};color:${rec.ok?'#4ade80':'#f87171'};border-color:${rec.ok?'rgba(74,222,128,.3)':'rgba(248,113,113,.3)'}">${rec.msg}</div>
+        </div>
+        <div class="weather-grid">
+          ${[["BEST SEASON",t.weather.best],["AVOID",t.weather.avoid],["TEMP",t.weather.temp],["RAINFALL",t.weather.rain]].map(([l,v])=>`
+            <div class="weather-cell"><div class="weather-cell-lbl">${l}</div><div class="weather-cell-val">${v}</div></div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else if(tab==='gallery'){
+    const activeIdx=state.galleryTab;
+    const active=galItems[activeIdx]||galItems[0];
+    scroll.innerHTML=`
+      <div class="gallery-lbl" style="color:${t.dc}">📸 GALLERY</div>
+      <div class="gallery-main" style="border:1px solid ${t.dc}25" id="gallery-main-view">
+        ${active.type==='photo'?`<img src="${active.val}" style="width:100%;height:100%;object-fit:cover">`
+          :`<div class="gallery-main-emoji">${active.val}</div>`}
+        <div class="gallery-caption">${active.label}</div>
+      </div>
+      <div class="gallery-thumbs">
+        ${galItems.map((it,i)=>`
+          <button class="gallery-thumb" onclick="setGalleryTab(${i})" style="border-color:${i===activeIdx?t.dc:'rgba(255,255,255,.1)'}">
+            ${it.type==='photo'?`<img src="${it.val}" style="width:100%;height:100%;object-fit:cover">`:`${it.val}`}
+          </button>
+        `).join('')}
+      </div>
+      ${userNote?`<div class="user-note">"${userNote}"</div>`:''}
+    `;
+  }
+}
+
+function setPanelTab(tab){
+  state.panelTab=tab;
+  renderPanel();
+}
+function setGalleryTab(i){
+  state.galleryTab=i;
+  renderPanelTab();
+}
+function closePanel(){
+  state.selectedTrek=null;
+  state.showRoute=false;
+  document.getElementById('trek-panel').style.display='none';
+  updateLayout();
+  buildNodes();
+  updateRouteOverlay();
+  closeMobileSheet();
+}
+function toggleRoute(){
+  state.showRoute=!state.showRoute;
+  updateRouteOverlay();
+  renderPanel();
+}
+function shareTrek(id){
+  const t=TREKS.find(x=>x.id===id);
+  if(!t) return;
+  const text=`Check out ${t.name} on TrailQuest Bangalore! ${t.km}km from BLR · #TrailQuestBLR`;
+  if(navigator.share){navigator.share({title:`TrailQuest: ${t.name}`,text,url:window.location.href}).catch(()=>{});}
+  else if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>toast('Copied!','Share link copied 🏔️','📤','#60a5fa'));}
+  else{toast('Share','Copy from address bar','📤','#60a5fa');}
+}
+
+/* ═══════════════════════════ DASHBOARD ═══════════════════════════ */
+function renderDashboard(){
+  const dash=document.getElementById('dashboard');
+  if(!state.user||state.isMobile){dash.style.display='none';return;}
+  if(!state.showDash){dash.style.display='none';return;}
+  dash.style.display='flex';
+  const u=state.user;
+  const lv=getLevel(u.xp||0);
+  const pct=Math.min(((u.xp-lv.min)/(lv.max-lv.min))*100,100);
+  const done=u.done||[];
+  const badges=u.badges||[];
+  const cs=evalChallenges(done,badges);
+  const active=cs.filter(c=>!c.claimed&&c.prog>0&&!c.done).slice(0,2);
+  const claimable=cs.filter(c=>c.done&&!c.claimed).length;
+  const board=getBoard();
+  const rank=board.findIndex(x=>x.name===u.name)+1;
+  const wc=state.weather;
+
+  dash.innerHTML=`
+    <div class="dash-top-line"></div>
+    <div class="dash-user">
+      <button class="dash-avatar-btn" onclick="showModal('profile')">
+        <div class="avatar">${u.name?.charAt(0).toUpperCase()}</div>
+        <div><div class="dash-name">${u.name}</div><div class="dash-rank">#${rank} global · tap for profile</div></div>
+      </button>
+      <div class="xp-full">
+        <div class="xp-full-header">
+          <div><div class="xp-lv-name" style="color:${lv.color}">${lv.name.toUpperCase()}</div><div class="xp-lv-rank">RANK ${lv.rank}/3</div></div>
+          <div style="text-align:right"><div class="xp-num-big" style="color:${lv.color}">${u.xp}<span style="font-size:8px;opacity:.6"> XP</span></div><div class="xp-next">NEXT: ${lv.max}</div></div>
+        </div>
+        <div class="xp-track"><div class="xp-track-fill" style="width:${pct}%;background:linear-gradient(90deg,${lv.color}99,${lv.color});box-shadow:0 0 8px ${lv.color}60"></div></div>
+        <div class="xp-labels"><span class="xp-label">${u.xp-lv.min} gained</span><span class="xp-label">${lv.max-u.xp} to next</span></div>
+      </div>
+    </div>
+    ${wc?`<div class="weather-box"><div class="weather-lbl">TODAY'S CONDITIONS</div>
+      <div class="weather-card" style="background:${wc.color}10;border-color:${wc.color}28">
+        <span style="font-size:18px">${wc.icon}</span>
+        <div><div class="weather-name" style="color:${wc.color}">${wc.label}</div><div class="weather-rec">${wc.rec}</div></div>
+      </div></div>`:''}
+    <div class="stats-grid">
+      ${[["TREKS",`${done.length}/14`,"⛰"],["BADGES",badges.length,"🎖"],["RANK",`#${rank}`,"📊"]].map(([l,v,ic])=>`
+        <div class="stat-cell"><div class="stat-icon">${ic}</div><div class="stat-val">${v}</div><div class="stat-lbl">${l}</div></div>
+      `).join('')}
+    </div>
+    ${claimable>0?`<div class="claim-alert" onclick="showModal('challenges')">
+      <span style="font-size:15px;animation:glowP 1s ease infinite">🏆</span>
+      <div><div class="claim-title">${claimable} reward${claimable>1?'s':''} ready!</div><div class="claim-sub">Tap to claim XP</div></div>
+    </div>`:''}
+    ${active.length>0?`<div class="missions-box">
+      <div class="missions-lbl">ACTIVE MISSIONS</div>
+      ${active.map(c=>`
+        <div class="mission-item">
+          <div class="mission-header"><span class="mission-name">${c.icon} ${c.title}</span><span class="mission-prog">${c.prog}/${c.goal}</span></div>
+          <div class="mission-track"><div class="mission-fill" style="width:${(c.prog/c.goal)*100}%"></div></div>
+        </div>
+      `).join('')}
+    </div>`:''}
+    <div class="dash-nav">
+      <button class="dash-nav-btn" style="background:rgba(251,146,60,.09);border-color:rgba(251,146,60,.22);color:var(--orange)" onclick="showModal('challenges')" onmouseenter="this.style.background='rgba(251,146,60,.18)'" onmouseleave="this.style.background='rgba(251,146,60,.09)'">🏆 CHALLENGES</button>
+      <button class="dash-nav-btn" style="background:rgba(251,191,36,.09);border-color:rgba(251,191,36,.22);color:var(--gold)" onclick="showModal('leaderboard')" onmouseenter="this.style.background='rgba(251,191,36,.18)'" onmouseleave="this.style.background='rgba(251,191,36,.09)'">📊 LEADERBOARD</button>
+    </div>
+    ${badges.length>0?`<div class="dash-badges">
+      <div class="badges-lbl">BADGES</div>
+      <div class="badges-wrap">
+        ${badges.slice(0,6).map((b,i)=>`<div class="badge-pill" style="animation-delay:${i*.05}s">${b}</div>`).join('')}
+        ${badges.length>6?`<div style="font-family:var(--mono);font-size:7px;color:var(--muted);padding:2px 6px">+${badges.length-6}</div>`:''}
+      </div>
+    </div>`:''}
+  `;
+}
+
+/* ═══════════════════════════ LAYOUT ═══════════════════════════ */
+function updateLayout(){
+  const mapArea=document.getElementById('map-area');
+  const panelVisible=!state.isMobile&&state.selectedTrek;
+  const dashVisible=!state.isMobile&&state.user&&state.showDash;
+  mapArea.style.left=dashVisible?'226px':'0';
+  mapArea.style.right=panelVisible?'290px':'0';
+  mapArea.style.bottom=state.isMobile?'52px':'0';
+  const legend=document.getElementById('legend');
+  if(legend) legend.style.right=panelVisible?'298px':'8px';
+  const dashToggle=document.getElementById('dash-toggle-btn');
+  if(dashToggle){
+    dashToggle.style.display=state.user&&!state.isMobile?'flex':'none';
+    dashToggle.textContent=state.showDash?'◀':'▶';
+  }
+}
+
+/* ═══════════════════════════ NAV ═══════════════════════════ */
+function updateNav(){
+  const u=state.user;
+  const isMob=state.isMobile;
+  document.getElementById('nav-signin-btn').style.display=u?'none':'';
+  document.getElementById('nav-out-btn').style.display=u?'':'none';
+  document.getElementById('nav-lb-btn').style.display=u&&!isMob?'':'none';
+  document.getElementById('nav-ch-btn').style.display=u&&!isMob?'':'none';
+  const xpBar=document.getElementById('nav-xp-bar');
+  if(u){
+    xpBar.style.display='flex';
+    const lv=getLevel(u.xp||0);
+    const pct=Math.min(((u.xp-lv.min)/(lv.max-lv.min))*100,100);
+    xpBar.innerHTML=`
+      <span class="lv-name" style="color:${lv.color}">${lv.name.split(' ').pop().toUpperCase()}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${lv.color}"></div></div>
+      <span class="xp-num">${u.xp}xp</span>
+    `;
+  } else {
+    xpBar.style.display='none';
+  }
+  const mobileNav=document.getElementById('mobile-nav');
+  const filterBar=document.getElementById('filter-bar');
+  const legend=document.getElementById('legend');
+  if(isMob){
+    mobileNav.style.display='flex';
+    filterBar.style.display='none';
+    if(legend) legend.style.display='none';
+    document.getElementById('mobile-profile-btn').innerHTML=u?`<span class="mobile-tab-icon">👤</span><span class="mobile-tab-lbl">ME</span>`:`<span class="mobile-tab-icon">🔑</span><span class="mobile-tab-lbl">LOGIN</span>`;
+    document.getElementById('mobile-profile-btn').onclick=u?()=>showModal('profile'):()=>showModal('auth');
+  } else {
+    mobileNav.style.display='none';
+    filterBar.style.display='flex';
+    if(legend) legend.style.display='';
+  }
+}
+
+/* ═══════════════════════════ MOBILE SHEET ═══════════════════════════ */
+function renderMobileSheet(){
+  let sheet=document.getElementById('mobile-trek-sheet');
+  if(!sheet){sheet=document.createElement('div');sheet.id='mobile-trek-sheet';document.getElementById('map-area').appendChild(sheet);}
+  const t=state.selectedTrek;
+  if(!t){sheet.style.display='none';return;}
+  sheet.style.display='block';
+  const done=state.user?.done?.includes(t.id);
+  sheet.innerHTML=`
+    <div class="sheet-header">
+      <span class="sheet-icon">${t.icon}</span>
+      <div><div class="sheet-name">${t.name}</div><div class="sheet-sub">${t.tag} · ${t.km}KM · ${t.el}</div></div>
+      <span class="sheet-diff" style="color:${t.dc};background:${t.db};border-color:${t.dc}40">${t.diff}</span>
+      <button class="sheet-close" onclick="closePanel()" style="color:var(--muted)">✕</button>
+    </div>
+    <p class="sheet-desc">${t.desc}</p>
+    ${!state.user?'<div class="cta-signin">Sign in to track progress</div>'
+      :done?'<div class="cta-done">✓ TREK CONQUERED</div>'
+      :`<button class="sheet-cta" onclick="openCompletionModal()" style="background:${t.db};border-color:${t.dc}55;color:${t.dc}">⚡ Mark as Completed (+${t.xp} XP)</button>`}
+  `;
+}
+function closeMobileSheet(){
+  const sheet=document.getElementById('mobile-trek-sheet');
+  if(sheet) sheet.style.display='none';
+}
+function toggleMobileFilter(){
+  const tray=document.getElementById('mobile-filter-tray');
+  tray.style.display=tray.style.display==='none'?'flex':'none';
+}
+function hideMobileFilter(){
+  document.getElementById('mobile-filter-tray').style.display='none';
+}
+
+/* ═══════════════════════════ AUTH ═══════════════════════════ */
+function showModal(type){
+  const modals=document.getElementById('modals');
+  const overlay=document.createElement('div');
+  overlay.className='modal-overlay';
+  overlay.id='modal-overlay';
+
+  if(type==='auth') overlay.innerHTML=buildAuthModal();
+  else if(type==='leaderboard') overlay.innerHTML=buildLeaderboardModal();
+  else if(type==='challenges') overlay.innerHTML=buildChallengesModal();
+  else if(type==='profile') overlay.innerHTML=buildProfileModal();
+  else if(type==='completion') overlay.innerHTML=buildCompletionModal();
+
+  overlay.addEventListener('click',e=>{if(e.target===overlay)closeModal();});
+  modals.innerHTML='';
+  modals.appendChild(overlay);
+}
+function closeModal(){document.getElementById('modals').innerHTML='';}
+
+function buildAuthModal(mode='login',err=''){
+  return `<div class="modal-box" style="border:1px solid rgba(74,222,128,.22);box-shadow:0 0 60px rgba(74,222,128,.1)">
+    <div class="modal-top-line" style="background:linear-gradient(90deg,transparent,#4ade80,transparent)"></div>
+    <div class="modal-body">
+      <div class="modal-header-sm" style="color:#4ade80">TRAILQUEST · FIREBASE AUTH</div>
+      <div class="modal-title">${mode==='login'?'ENTER TRAIL':'BEGIN JOURNEY'}</div>
+      <br>
+      <div class="mode-toggle">
+        <button class="mode-btn${mode==='login'?' active':''}" onclick="switchAuthMode('login')">Sign In</button>
+        <button class="mode-btn${mode==='signup'?' active':''}" onclick="switchAuthMode('signup')">Register</button>
+      </div>
+      ${mode==='signup'?`<div class="field-wrap"><label class="field-lbl">TRAIL NAME</label><input class="field-input" id="auth-name" placeholder="Your explorer alias"></div>`:''}
+      <div class="field-wrap"><label class="field-lbl">EMAIL</label><input class="field-input" id="auth-email" type="email" placeholder="your@email.com" onkeydown="if(event.key==='Enter')doAuth()"></div>
+      <div class="field-wrap"><label class="field-lbl">PASSWORD</label><input class="field-input" id="auth-pw" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doAuth()"></div>
+      ${mode==='login'?`<div class="demo-hint">DEMO → arjun@demo.com / demo123</div>`:''}
+      ${err?`<div class="error-box">⚠ ${err}</div>`:''}
+      <button class="submit-btn" id="auth-submit-btn" onclick="doAuth()">→ ${mode==='login'?'ENTER TRAIL':'CREATE ACCOUNT'}</button>
+      <button class="cancel-link" onclick="closeModal()">CANCEL</button>
+    </div>
+  </div>`;
+}
+let _authMode='login';
+function switchAuthMode(mode){_authMode=mode;document.getElementById('modal-overlay').innerHTML=buildAuthModal(mode);}
+function doAuth(){
+  _authMode=_authMode||'login';
+  const email=document.getElementById('auth-email')?.value?.trim();
+  const pw=document.getElementById('auth-pw')?.value;
+  const name=document.getElementById('auth-name')?.value?.trim();
+  if(!email||!pw){document.getElementById('modal-overlay').innerHTML=buildAuthModal(_authMode,'Email and password required');return;}
+  const AERR={"auth/email-already-in-use":"Email already registered","auth/wrong-password":"Wrong email or password","auth/weak-password":"Password 6+ chars"};
+  if(_authMode==='signup'){
+    if(!name){document.getElementById('modal-overlay').innerHTML=buildAuthModal(_authMode,'Trail name required');return;}
+    if(pw.length<6){document.getElementById('modal-overlay').innerHTML=buildAuthModal(_authMode,AERR['auth/weak-password']);return;}
+    if(state.DB[email]){document.getElementById('modal-overlay').innerHTML=buildAuthModal(_authMode,AERR['auth/email-already-in-use']);return;}
+    const uid='u'+Math.random().toString(36).slice(2,8);
+    state.DB[email]={uid,email,pw,name,xp:0,done:[],badges:[],photos:{},notes:{},ts:Date.now()};
+    state.user={...state.DB[email]};
+  } else {
+    const u=state.DB[email];
+    if(!u||u.pw!==pw){document.getElementById('modal-overlay').innerHTML=buildAuthModal(_authMode,AERR['auth/wrong-password']);return;}
+    state.user={...u};
+  }
+  delete state.user.pw;
+  closeModal();
+  onUserChange();
+}
+function signOut(){state.user=null;state.selectedTrek=null;onUserChange();closePanel();}
+
+function onUserChange(){
+  updateNav();
+  updateLayout();
+  renderDashboard();
+  buildNodes();
+  updateFilterCounts();
+  if(state.selectedTrek) renderPanel();
+}
+
+/* ═══════════════════════════ COMPLETION ═══════════════════════════ */
+function openCompletionModal(){
+  if(!state.user||!state.selectedTrek) return;
+  showModal('completion');
+}
+function buildCompletionModal(err=''){
+  const t=state.selectedTrek;
+  if(!t) return '';
+  return `<div class="modal-box" style="border:1px solid ${t.dc}40;box-shadow:0 0 60px ${t.dc}18;max-width:400px">
+    <div class="modal-top-line" style="background:linear-gradient(90deg,transparent,${t.dc},transparent)"></div>
+    <div class="modal-body">
+      <div style="text-align:center;margin-bottom:16px">
+        <div style="font-size:44px;margin-bottom:6px">${t.icon}</div>
+        <div style="font-family:var(--display);font-size:14px;color:white;letter-spacing:.08em">LOG YOUR TREK</div>
+        <div style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:2px">${t.name.toUpperCase()} · +${t.xp} XP</div>
+      </div>
+      <div class="field-wrap"><label class="field-lbl" style="color:${t.dc}">TREK NOTE *</label><textarea class="field-input" id="comp-note" rows="3" placeholder="Trail conditions, highlights, tips..."></textarea></div>
+      <label class="file-upload" style="border-color:${t.dc}28" onmouseenter="this.style.background='${t.db}'" onmouseleave="this.style.background='rgba(255,255,255,.03)'">
+        <span style="font-size:16px">📷</span>
+        <span id="file-lbl" style="font-family:var(--mono);font-size:10px;color:var(--muted)">Upload → Firebase Storage</span>
+        <input type="file" accept="image/*" style="display:none" onchange="handleFileSelect(this)">
+      </label>
+      ${err?`<div class="error-box">⚠ ${err}</div>`:''}
+      <div class="modal-btns">
+        <button class="cancel-btn" onclick="closeModal()">CANCEL</button>
+        <button class="confirm-btn" onclick="submitCompletion()" style="background:${t.db};border-color:${t.dc}55;color:${t.dc}">⚡ CLAIM XP</button>
+      </div>
+    </div>
+  </div>`;
+}
+let _selectedFile=null;
+function handleFileSelect(input){
+  _selectedFile=input.files[0];
+  const lbl=document.getElementById('file-lbl');
+  if(lbl&&_selectedFile) lbl.textContent='✓ '+_selectedFile.name;
+}
+function submitCompletion(){
+  const note=document.getElementById('comp-note')?.value?.trim();
+  if(!note&&!_selectedFile){document.getElementById('modal-overlay').innerHTML=buildCompletionModal('Add a note or photo');return;}
+  const t=state.selectedTrek;
+  if(!t||!state.user) return;
+  const u=state.DB[state.user.email];
+  if(!u||u.done.includes(t.id)) return;
+  u.done.push(t.id);
+  const prevXp=u.xp;
+  u.xp+=t.xp;
+  if(note) u.notes[t.id]=note;
+  if(_selectedFile) u.photos[t.id]=URL.createObjectURL(_selectedFile);
+  _selectedFile=null;
+  state.user={...u};delete state.user.pw;
+  const newXp=u.xp;
+  const lvUp=getLevel(prevXp).name!==getLevel(newXp).name;
+  closeModal();
+  showSuccessBurst(t,t.xp,lvUp?newXp:null);
+  setTimeout(()=>{
+    const cs=evalChallenges(u.done,u.badges);
+    cs.filter(c=>c.done&&!c.claimed).forEach(c=>toast('Challenge unlocked!',c.title,'🏆','#fbbf24'));
+  },1800);
+  onUserChange();
+}
+
+/* ═══════════════════════════ SUCCESS BURST ═══════════════════════════ */
+function showSuccessBurst(t,xp,lvUpXp){
+  const overlay=document.createElement('div');
+  overlay.id='success-overlay';
+  const lv=getLevel(state.user.xp);
+  const dots=Array.from({length:24},(_,i)=>({angle:(i/24)*360,d:55+Math.random()*100,c:["#4ade80","#fbbf24","#fb923c","#f87171","#a78bfa","#86efac"][i%6],s:4+Math.random()*9,dl:Math.random()*.5}));
+  overlay.innerHTML=`
+    ${dots.map(p=>`<div style="position:absolute;top:50%;left:50%;width:${p.s}px;height:${p.s}px;border-radius:50%;background:${p.c};transform:rotate(${p.angle}deg) translateX(${p.d}px);animation:confetti 1.8s ease-out ${p.dl}s forwards"></div>`).join('')}
+    <div class="burst-content">
+      <div class="burst-icon">${t.icon}</div>
+      <div class="burst-title">TREK COMPLETE!</div>
+      <div class="burst-trek" style="color:${t.dc}">${t.name.toUpperCase()}</div>
+      <div class="burst-xp">⚡ +${xp} XP</div>
+      ${lvUpXp?`<div class="burst-level"><div class="burst-level-lbl">LEVEL UP!</div><div class="burst-level-name" style="color:${getLevel(lvUpXp).color}">${getLevel(lvUpXp).name.toUpperCase()} 🎖️</div></div>`:''}
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  setTimeout(()=>overlay.remove(),3500);
+}
+
+/* ═══════════════════════════ LEADERBOARD ═══════════════════════════ */
+function buildLeaderboardModal(){
+  const board=getBoard();
+  const medals=["🥇","🥈","🥉"];
+  const tc=["#fbbf24","#9ca3af","#b45309"];
+  const rows=board.map((u,i)=>{
+    const isMe=u.name===state.user?.name;
+    const bg=i===0?'rgba(251,191,36,.05)':i===1?'rgba(156,163,175,.03)':i===2?'rgba(180,83,9,.04)':isMe?'rgba(74,222,128,.04)':'transparent';
+    return `<div class="lb-row" style="background:${bg}">
+      <div class="lb-rank-circle" style="background:${i<3?tc[i]+'18':'rgba(255,255,255,.05)'};border-color:${i<3?tc[i]:'#252e25'};font-size:${i<3?14:10}px;color:${i<3?tc[i]:'var(--muted)'}">
+        ${i<3?medals[i]:i+1}
+      </div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
+          <span class="lb-name" style="color:${isMe?'#4ade80':i<3?tc[i]:'white'}">${u.name}${isMe?' ◀':''}</span>
+          <span class="lb-badge-pill" style="background:${u.lv.color}18;color:${u.lv.color};border-color:${u.lv.color}28">${u.lv.name}</span>
+        </div>
+        <div class="lb-meta"><span class="lb-meta-item">⛰ ${u.done}</span><span class="lb-meta-item">🎖 ${u.badges}</span></div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div class="lb-xp" style="color:${i<3?tc[i]:u.lv.color}">${u.xp}</div>
+        <div class="lb-xp-lbl">XP</div>
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="modal-box big-modal" style="border:1px solid rgba(251,191,36,.2);box-shadow:0 0 80px rgba(251,191,36,.08)">
+    <div class="modal-top-line" style="background:linear-gradient(90deg,transparent,#fbbf24,transparent)"></div>
+    <div class="big-modal-header">
+      <div><div class="big-modal-title-sm" style="color:var(--gold)">GLOBAL XP RANKINGS</div><div class="big-modal-title">LEADERBOARD</div></div>
+      <button class="big-modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="big-modal-scroll">${rows}</div>
+  </div>`;
+}
+
+/* ═══════════════════════════ CHALLENGES ═══════════════════════════ */
+function buildChallengesModal(){
+  const done=state.user?.done||[];const badges=state.user?.badges||[];
+  const cs=evalChallenges(done,badges);
+  const items=cs.map((c,i)=>{
+    const pct=Math.min((c.prog/c.goal)*100,100);
+    const bc=c.claimed?"#4ade80":c.done?"#fbbf24":"#fb923c";
+    const rgb=c.claimed?"74,222,128":c.done?"251,191,36":"255,255,255";
+    return `<div class="ch-item" style="background:rgba(${rgb},.03);border-color:${c.claimed?"rgba(74,222,128,.2)":c.done?"rgba(251,191,36,.22)":"rgba(255,255,255,.05)"};animation-delay:${i*.05}s">
+      <div class="ch-top">
+        <div class="ch-left"><span style="font-size:18px">${c.icon}</span>
+          <div><div class="ch-title" style="color:${c.claimed?'#4ade80':c.done?'#fbbf24':'white'}">${c.title}</div><div class="ch-desc">${c.desc}</div></div>
+        </div>
+        <div class="ch-status" style="color:${bc};background:${bc}16;border-color:${bc}28;margin-left:7px">${c.claimed?"✓":c.done?"DONE":`${c.prog}/${c.goal}`}</div>
+      </div>
+      <div class="ch-track"><div class="ch-fill" style="width:${pct}%;background:${bc};box-shadow:0 0 6px ${bc}50"></div></div>
+      <div class="ch-bottom">
+        <div class="ch-rewards"><span style="color:var(--gold)">⚡+${c.xp}</span><span style="color:var(--muted)">·</span><span style="color:var(--purple)">🎖 ${c.badge}</span></div>
+        ${c.done&&!c.claimed&&state.user?`<button class="claim-btn" onclick="claimChallenge('${c.id}','${c.badge}',${c.xp})">CLAIM</button>`:''}
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="modal-box big-modal" style="border:1px solid rgba(251,146,60,.2);box-shadow:0 0 80px rgba(251,146,60,.07)">
+    <div class="modal-top-line" style="background:linear-gradient(90deg,transparent,#fb923c,transparent)"></div>
+    <div class="big-modal-header">
+      <div><div class="big-modal-title-sm" style="color:var(--orange)">ACTIVE MISSIONS · ${cs.filter(c=>!c.claimed).length} LEFT</div><div class="big-modal-title">CHALLENGES</div></div>
+      <button class="big-modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="big-modal-scroll" style="padding:6px 0">${items}</div>
+  </div>`;
+}
+function claimChallenge(cid,badge,xp){
+  const u=state.DB[state.user?.email];
+  if(!u||u.badges.includes(badge)) return;
+  u.badges.push(badge);
+  u.xp+=xp;
+  state.user={...u};delete state.user.pw;
+  toast(`+${xp} XP`,`Badge: ${badge}`,'🎖','#a78bfa');
+  closeModal();
+  showModal('challenges');
+  onUserChange();
+}
+
+/* ═══════════════════════════ PROFILE ═══════════════════════════ */
+function buildProfileModal(){
+  if(!state.user) return '';
+  const u=state.user;
+  const lv=getLevel(u.xp||0);
+  const pct=Math.min(((u.xp-lv.min)/(lv.max-lv.min))*100,100);
+  const done=u.done||[];const badges=u.badges||[];
+  const board=getBoard();const rank=board.findIndex(x=>x.name===u.name)+1;
+  const easy=done.filter(id=>TREKS.find(t=>t.id===id)?.diff==='Easy').length;
+  const med=done.filter(id=>TREKS.find(t=>t.id===id)?.diff==='Medium').length;
+  const hard=done.filter(id=>TREKS.find(t=>t.id===id)?.diff==='Hard').length;
+  const dbUser=state.DB[state.user.email];
+
+  const history=done.map(id=>{
+    const t=TREKS.find(x=>x.id===id);if(!t)return '';
+    const note=dbUser?.notes?.[id]||'';
+    return `<div class="history-item">
+      <span style="font-size:16px">${t.icon}</span>
+      <div style="flex:1"><div class="history-name">${t.name}</div>${note?`<div class="history-note">"${note}"</div>`:''}</div>
+      <span class="history-diff" style="color:${t.dc};background:${t.dc}18;border-color:${t.dc}28">${t.diff}</span>
+      <span class="history-xp">+${t.xp}xp</span>
+    </div>`;
+  }).join('')||'<div class="no-treks">No treks logged yet</div>';
+
+  return `<div class="modal-box profile-modal" style="border:1px solid rgba(74,222,128,.2);box-shadow:0 0 80px rgba(74,222,128,.08)">
+    <div class="modal-top-line" style="background:linear-gradient(90deg,#4ade80,transparent)"></div>
+    <div class="big-modal-header">
+      <div><div class="big-modal-title-sm" style="color:var(--green)">EXPLORER PROFILE</div><div class="big-modal-title">${u.name?.toUpperCase()}</div></div>
+      <button class="big-modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="profile-scroll">
+      <div class="profile-card" style="border:1px solid ${lv.color}25">
+        <div class="profile-avatar" style="background:${lv.color}15;border:2px solid ${lv.color}50;color:${lv.color}">${u.name?.charAt(0).toUpperCase()}</div>
+        <div style="flex:1">
+          <div class="profile-lv" style="color:${lv.color}">${lv.name.toUpperCase()}</div>
+          <div class="profile-rank">GLOBAL RANK #${rank}</div>
+          <div style="margin-top:8px">
+            <div class="xp-full">
+              <div class="xp-full-header">
+                <div><div class="xp-lv-name" style="color:${lv.color}">${lv.name.toUpperCase()}</div></div>
+                <div style="text-align:right"><div class="xp-num-big" style="color:${lv.color}">${u.xp}<span style="font-size:8px;opacity:.6"> XP</span></div><div class="xp-next">NEXT: ${lv.max}</div></div>
+              </div>
+              <div class="xp-track"><div class="xp-track-fill" style="width:${pct}%;background:${lv.color}"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-bottom:14px">
+        <div class="section-lbl">DIFFICULTY BREAKDOWN</div>
+        ${[["Easy","#4ade80",easy,5],["Medium","#fb923c",med,6],["Hard","#f87171",hard,3]].map(([d,c,v,tot])=>`
+          <div class="diff-bar-row">
+            <div class="diff-bar-lbl" style="color:${c}">${d}</div>
+            <div class="diff-bar-track"><div class="diff-bar-fill" style="width:${(v/tot)*100}%;background:${c};box-shadow:0 0 6px ${c}60"></div></div>
+            <div class="diff-bar-count">${v}/${tot}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div style="margin-bottom:14px">
+        <div class="section-lbl">TREK HISTORY (${done.length} completed)</div>
+        ${history}
+      </div>
+      ${badges.length>0?`<div>
+        <div class="section-lbl">BADGES (${badges.length})</div>
+        <div class="badges-wrap">
+          ${badges.map((b,i)=>`<div class="badge-pill" style="animation-delay:${i*.05}s">🎖 ${b}</div>`).join('')}
+        </div>
+      </div>`:''}
+    </div>
+    <div class="profile-footer">
+      <button class="profile-foot-btn" style="background:rgba(251,191,36,.09);border-color:rgba(251,191,36,.25);color:var(--gold)" onclick="closeModal();showModal('leaderboard')" onmouseenter="this.style.background='rgba(251,191,36,.18)'" onmouseleave="this.style.background='rgba(251,191,36,.09)'">📊 LEADERBOARD</button>
+      <button class="profile-foot-btn" style="background:rgba(251,146,60,.09);border-color:rgba(251,146,60,.25);color:var(--orange)" onclick="closeModal();showModal('challenges')" onmouseenter="this.style.background='rgba(251,146,60,.18)'" onmouseleave="this.style.background='rgba(251,146,60,.09)'">🏆 CHALLENGES</button>
+    </div>
+  </div>`;
+}
+
+/* ═══════════════════════════ DASH TOGGLE ═══════════════════════════ */
+document.getElementById('dash-toggle-btn').addEventListener('click',()=>{
+  state.showDash=!state.showDash;
+  updateLayout();
+  renderDashboard();
+  const btn=document.getElementById('dash-toggle-btn');
+  if(btn) btn.textContent=state.showDash?'◀':'▶';
+});
+
+/* ═══════════════════════════ INIT ═══════════════════════════ */
+function init(){
+  state.weather=getWeather();
+  state.isMobile=window.innerWidth<640;
+  window.addEventListener('resize',()=>{
+    const was=state.isMobile;
+    state.isMobile=window.innerWidth<640;
+    if(was!==state.isMobile){updateNav();updateLayout();renderDashboard();}
+  });
+
+  // Build map
+  const mapArea=document.getElementById('map-area');
+  const svg=buildMapSVG();
+  mapArea.insertBefore(svg,mapArea.firstChild);
+
+  updateNav();
+  updateLayout();
+  renderDashboard();
+  buildNodes();
+  updateFilterCounts();
+}
+
+init();
+</script>
+</body>
+</html>
